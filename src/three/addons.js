@@ -5,6 +5,17 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 // ground at y = 0. Positions come from measuring the body model (scripts/build-car-model.mjs source).
 export const RIDE_DROP = 0.04; // lowering springs, metres
 
+// Separate the sprung mass once so the garage and the homepage lower the same parts.
+export function attachBody(car, wheels, accessories) {
+  car.updateMatrixWorld(true);
+  const body = new THREE.Group();
+  car.add(body);
+  const sceneRoot = wheels[0]?.parent;
+  if (sceneRoot) for (const child of [...sceneRoot.children]) if (!wheels.includes(child)) body.attach(child);
+  body.add(accessories);
+  return body;
+}
+
 const v = (x, y, z) => new THREE.Vector3(x, y, z);
 
 // Leading edge of the front bumper seen from above: (x, z), symmetric about x = 0.

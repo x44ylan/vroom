@@ -6,14 +6,17 @@ import { loadCar, createStage, MAX_ZONES } from '../three/heroCar.js';
 import { Segmented } from './controls/Controls.jsx';
 import { RotateCw, Layers, Eye } from 'lucide-react';
 import { CAR } from '../lib/ascii.js';
+import { useLanguage } from '../lib/language.jsx';
 
 const view = (p, t) => ({ position: new THREE.Vector3(...p), target: new THREE.Vector3(...t) });
 const CAMERA_VIEWS = {
-  quarter: view([4.8, 2.1, 4.6], [0, 0.5, 0]),
+  quarter: view([4.35, 2.6, 3.85], [0, 0.62, 0.35]),
   top: view([0, 9.2, 0.01], [0, 0, 0]),
   side: view([7.6, 1.0, 0], [0, 0.55, 0]),
   engine: view([2.2, 2.1, 3.4], [0, 0.6, 1.2]),
 };
+const powerPath = ['engine', 'transmission', 'driveshaft', 'differential'];
+
 // Each part gets a camera angle that frames it.
 const PART_VIEWS = {
   engine: view([3.0, 2.6, 4.2], [0, 0.55, 1.1]),
@@ -45,20 +48,11 @@ const PART_ZONES = {
 // Which zone the callout points at (the near side when a part repeats at every wheel) and how far along it.
 const CALLOUT_AT = { suspension: [3, 0.5], brakes: [1, 0.5], exhaust: [1, 0.85] };
 
-const PART_WHERE = {
-  engine: 'Under the bonnet, between the front wheels',
-  transmission: 'Right behind the engine, under the gear lever',
-  driveshaft: 'Under the floor, down the middle of the car',
-  differential: 'Between the rear wheels',
-  suspension: 'At each of the four wheels',
-  brakes: 'Inside each wheel',
-  exhaust: 'From the engine, under the floor, out the back',
-};
-
 const clamp01 = t => Math.min(1, Math.max(0, t));
 const easeOut = t => 1 - Math.pow(1 - t, 3);
 
 export default function ChassisViewer3D() {
+  const { zh, t } = useLanguage();
   const mountRef = useRef(null);
   const calloutRef = useRef(null);
   const cameraRef = useRef(null);
@@ -77,143 +71,118 @@ export default function ChassisViewer3D() {
   const reduceMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
 
   const [activeHighlight, setActiveHighlight] = useState('engine');
-  const [isRotating, setIsRotating] = useState(() => !reduceMotion);
+  const [isRotating, setIsRotating] = useState(false);
+  const [pathIndex, setPathIndex] = useState(0);
   const rotationRef = useRef(isRotating);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [explodedView, setExplodedView] = useState(false);
   const [bodyVisible, setBodyVisible] = useState(true);
   const [cameraPreset, setCameraPreset] = useState('quarter');
 
-  useEffect(() => { rotationRef.current = isRotating; }, [isRotating]);
+  useEffect(() => {
+    rotationRef.current = isRotating;
+    if (isRotating) wakeRef.current();
+  }, [isRotating]);
 
-  const COMPONENT_DETAILS = {
-  "engine": {
-    "name": "Engine",
-    "tag": "2JZ-GE",
-    "bullets": [
-      "Burns fuel and air to turn the crankshaft. Its six cylinders take turns supplying that push.",
-      "The gearbox connects to the back of the engine and carries the rotation toward the wheels."
-    ],
-    "specs": [
-      {
-        "label": "Cylinder layout",
-        "val": "Six in a row"
-      },
-      {
-        "label": "Engine size",
-        "val": "3.0 liters"
-      }
-    ]
-  },
-  "transmission": {
-    "name": "Five-speed gearbox",
-    "tag": "W55 transmission",
-    "bullets": [
-      "Changes the balance between wheel speed and turning force. A low gear helps the car start moving.",
-      "Sits behind the engine and passes rotation to the driveshaft."
-    ],
-    "specs": [
-      {
-        "label": "Forward gears",
-        "val": "5"
-      },
-      {
-        "label": "First gear ratio",
-        "val": "3.57:1"
-      }
-    ]
-  },
-  "driveshaft": {
-    "name": "Driveshaft",
-    "tag": "Connection to the rear axle",
-    "bullets": [
-      "A rotating shaft carries power from the gearbox to the rear differential.",
-      "It runs along the centre of the car, underneath the passenger compartment."
-    ],
-    "specs": [
-      {
-        "label": "Construction",
-        "val": "Two sections"
-      },
-      {
-        "label": "Material",
-        "val": "Steel"
-      }
-    ]
-  },
-  "differential": {
-    "name": "Rear differential",
-    "tag": "Between the rear wheels",
-    "bullets": [
-      "Passes power to both rear wheels while allowing them to turn at different speeds on a bend.",
-      "The Torsen version can also send more turning force to the wheel with better grip."
-    ],
-    "specs": [
-      {
-        "label": "Type shown",
-        "val": "Torsen limited-slip"
-      },
-      {
-        "label": "Final drive ratio",
-        "val": "3.73:1"
-      }
-    ]
-  },
-  "suspension": {
-    "name": "Suspension",
-    "tag": "Springs, dampers, and arms",
-    "bullets": [
-      "Lets the wheels move over bumps while supporting the body of the car.",
-      "Springs allow movement, dampers reduce bouncing, and suspension arms guide the wheels."
-    ],
-    "specs": [
-      {
-        "label": "Arm arrangement",
-        "val": "Double wishbone"
-      },
-      {
-        "label": "Springs",
-        "val": "Coil springs"
-      }
-    ]
-  },
-  "brakes": {
-    "name": "Disc brakes",
-    "tag": "At the wheels",
-    "bullets": [
-      "Calipers squeeze brake pads against the rotating discs to slow the wheels.",
-      "Friction turns movement into heat. The discs release that heat into the air."
-    ],
-    "specs": [
-      {
-        "label": "Front disc diameter",
-        "val": "296 mm"
-      },
-      {
-        "label": "Rear disc diameter",
-        "val": "307 mm"
-      }
-    ]
-  },
-  "exhaust": {
-    "name": "Exhaust",
-    "tag": "Used gases leave the engine",
-    "bullets": [
-      "Carries gases away from the engine after combustion.",
-      "The catalytic converter reduces harmful emissions, and the muffler reduces noise."
-    ],
-    "specs": [
-      {
-        "label": "Starts at",
-        "val": "Engine exhaust ports"
-      },
-      {
-        "label": "Ends at",
-        "val": "Tailpipe"
-      }
-    ]
-  }
-};
+  // A translated callout may need to switch sides even when the camera is idle.
+  useEffect(() => { wakeRef.current(300); }, [zh]);
+
+  const partDetails = {
+    engine: {
+      label: t('Engine', '发动机'),
+      where: t('Under the bonnet, between the front wheels', '发动机盖下方，两个前轮之间'),
+      tag: '2JZ-GE',
+      bullets: [
+        t('Burns fuel and air to turn the crankshaft. Its six cylinders take turns supplying that push.', '燃油和空气混合后在气缸内燃烧，六个气缸轮流做功，带动曲轴旋转。'),
+        t('The gearbox connects to the back of the engine and carries the rotation toward the wheels.', '变速箱连接在发动机后端，把旋转动力传向车轮。'),
+      ],
+      specs: [
+        { label: t('Cylinder layout', '气缸排列'), val: t('Six in a row', '直列六缸') },
+        { label: t('Engine size', '排量'), val: t('3.0 liters', '3.0 升') },
+      ],
+    },
+    transmission: {
+      label: t('Transmission', '变速箱'),
+      name: t('Five-speed gearbox', '五挡变速箱'),
+      where: t('Right behind the engine, under the gear lever', '紧靠发动机后方，换挡杆下方'),
+      tag: t('W55 transmission', 'W55 变速箱'),
+      bullets: [
+        t('Changes the balance between wheel speed and turning force. A low gear helps the car start moving.', '变速箱通过换挡调节车轮的转速和扭矩。低挡能提供更大的扭矩，方便起步。'),
+        t('Sits behind the engine and passes rotation to the driveshaft.', '变速箱位于发动机后方，把旋转动力传给传动轴。'),
+      ],
+      specs: [
+        { label: t('Forward gears', '前进挡数量'), val: '5' },
+        { label: t('First gear ratio', '一挡传动比'), val: '3.57:1' },
+      ],
+    },
+    driveshaft: {
+      label: t('Driveshaft', '传动轴'),
+      where: t('Under the floor, down the middle of the car', '车厢地板下方，沿车身中线纵向布置'),
+      tag: t('Connection to the rear axle', '连接后桥'),
+      bullets: [
+        t('A rotating shaft carries power from the gearbox to the rear differential.', '传动轴通过旋转把动力从变速箱传到后桥差速器。'),
+        t('It runs along the centre of the car, underneath the passenger compartment.', '传动轴位于车厢下方，沿车身中线向后延伸。'),
+      ],
+      specs: [
+        { label: t('Construction', '结构'), val: t('Two sections', '两段式') },
+        { label: t('Material', '材料'), val: t('Steel', '钢') },
+      ],
+    },
+    differential: {
+      label: t('Differential', '差速器'),
+      name: t('Rear differential', '后桥差速器'),
+      where: t('Between the rear wheels', '两个后轮之间'),
+      tag: t('Between the rear wheels', '两个后轮之间'),
+      bullets: [
+        t('Passes power to both rear wheels while allowing them to turn at different speeds on a bend.', '差速器把动力传给两个后轮，同时允许它们在转弯时以不同的速度旋转。'),
+        t('The Torsen version can also send more turning force to the wheel with better grip.', '托森差速器还能把更多扭矩分配给抓地力更好的车轮。'),
+      ],
+      specs: [
+        { label: t('Type shown', '图示类型'), val: t('Torsen limited-slip', '托森限滑差速器') },
+        { label: t('Final drive ratio', '主减速比'), val: '3.73:1' },
+      ],
+    },
+    suspension: {
+      label: t('Suspension', '悬架'),
+      where: t('At each of the four wheels', '四个车轮各有一套'),
+      tag: t('Springs, dampers, and arms', '弹簧、减振器和控制臂'),
+      bullets: [
+        t('Lets the wheels move over bumps while supporting the body of the car.', '悬架支撑着车身，同时让车轮能随路面起伏上下移动。'),
+        t('Springs allow movement, dampers reduce bouncing, and suspension arms guide the wheels.', '弹簧伸缩以适应路面起伏，减振器抑制反复弹跳，控制臂引导车轮沿设定的轨迹运动。'),
+      ],
+      specs: [
+        { label: t('Arm arrangement', '控制臂布局'), val: t('Double wishbone', '双叉臂式') },
+        { label: t('Springs', '弹簧类型'), val: t('Coil springs', '螺旋弹簧') },
+      ],
+    },
+    brakes: {
+      label: t('Brakes', '制动器'),
+      name: t('Disc brakes', '盘式制动器'),
+      where: t('Inside each wheel', '每个车轮内部'),
+      tag: t('At the wheels', '安装在车轮处'),
+      bullets: [
+        t('Calipers squeeze brake pads against the rotating discs to slow the wheels.', '制动卡钳将刹车片压在旋转的刹车盘上，让车轮减速。'),
+        t('Friction turns movement into heat. The discs release that heat into the air.', '摩擦把动能转化为热能，刹车盘再将热量散发到空气中。'),
+      ],
+      specs: [
+        { label: t('Front disc diameter', '前刹车盘直径'), val: t('296 mm', '296 毫米') },
+        { label: t('Rear disc diameter', '后刹车盘直径'), val: t('307 mm', '307 毫米') },
+      ],
+    },
+    exhaust: {
+      label: t('Exhaust', '排气系统'),
+      where: t('From the engine, under the floor, out the back', '从发动机经车底延伸至车尾'),
+      tag: t('Used gases leave the engine', '排出发动机废气'),
+      bullets: [
+        t('Carries gases away from the engine after combustion.', '排气系统将燃烧后产生的废气引出发动机。'),
+        t('The catalytic converter reduces harmful emissions, and the muffler reduces noise.', '催化转化器减少有害气体排放，消声器降低排气噪声。'),
+      ],
+      specs: [
+        { label: t('Starts at', '起点'), val: t('Engine exhaust ports', '发动机排气口') },
+        { label: t('Ends at', '终点'), val: t('Tailpipe', '排气尾管') },
+      ],
+    },
+  };
 
   useEffect(() => {
     const container = mountRef.current;
@@ -244,8 +213,7 @@ export default function ChassisViewer3D() {
     scene.add(fill);
 
     const camera = new THREE.PerspectiveCamera(isMobile ? 40 : 32, 1, 0.05, 80);
-    const mobileScale = () => (window.innerWidth < 768 ? 1.18 : 1);
-    camera.position.copy(CAMERA_VIEWS.quarter.position).multiplyScalar(mobileScale());
+    camera.position.copy(CAMERA_VIEWS.quarter.position).multiplyScalar(isMobile ? 1.32 : 1);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
@@ -348,7 +316,7 @@ export default function ChassisViewer3D() {
       if (!el) return;
       const key = fx.shown;
       const zones = key && PART_ZONES[key];
-      const ready = zones && fx.lens > 0.6;
+      const ready = zones && fx.lens > 0.6 && fx.shown === fx.key && !tweenRef.current;
       if (ready) {
         const [zi, along] = CALLOUT_AT[key] || [0, 0.5];
         const z = zones[zi];
@@ -382,7 +350,8 @@ export default function ChassisViewer3D() {
       let best = null, bestScore = 1.15;
       for (const [key, zones] of Object.entries(PART_ZONES)) {
         for (const z of zones) {
-          const score = ray.distanceSqToSegment(z.a, z.b) ** 0.5 / z.r;
+          // A direct hit can round to a tiny negative squared distance in the top view.
+          const score = Math.sqrt(Math.max(0, ray.distanceSqToSegment(z.a, z.b))) / z.r;
           if (score < bestScore) { bestScore = score; best = key; }
         }
       }
@@ -453,7 +422,7 @@ export default function ChassisViewer3D() {
 
       const tween = tweenRef.current;
       if (tween) {
-        tween.t = reduceMotion ? 1 : Math.min(1, tween.t + dt / 0.9);
+        tween.t = reduceMotion ? 1 : Math.min(1, (now - tween.start) / 650);
         const e = easeOut(tween.t);
         camera.position.lerpVectors(tween.fromPos, tween.toPos, e);
         controls.target.lerpVectors(tween.fromTarget, tween.toTarget, e);
@@ -497,9 +466,9 @@ export default function ChassisViewer3D() {
     wakeRef.current(1500);
     const camera = cameraRef.current, controls = controlsRef.current;
     if (!camera || !controls) return;
-    const scale = window.innerWidth < 768 ? 1.18 : 1;
+    const scale = window.innerWidth < 768 ? (target === CAMERA_VIEWS.quarter ? 1.32 : 1.18) : 1;
     tweenRef.current = {
-      t: 0, fromPos: camera.position.clone(), toPos: target.position.clone().multiplyScalar(scale),
+      start: performance.now(), fromPos: camera.position.clone(), toPos: target.position.clone().multiplyScalar(scale),
       fromTarget: controls.target.clone(), toTarget: target.target.clone(),
     };
   };
@@ -512,6 +481,7 @@ export default function ChassisViewer3D() {
   };
 
   const selectPart = (key) => {
+    setPathIndex(index => powerPath[index] === key ? index + 1 : index);
     setActiveHighlight(key);
     highlightRef.current = key;
     setIsRotating(false);
@@ -522,39 +492,54 @@ export default function ChassisViewer3D() {
   };
   selectRef.current = selectPart;
 
-  const currentDetail = COMPONENT_DETAILS[activeHighlight] || COMPONENT_DETAILS.engine;
-  const partLabels = { engine: 'Engine', transmission: 'Transmission', driveshaft: 'Driveshaft', differential: 'Differential', suspension: 'Suspension', brakes: 'Brakes', exhaust: 'Exhaust' };
+  const currentDetail = partDetails[activeHighlight];
+  const nextPart = partDetails[powerPath[pathIndex]];
 
   return (
-    <section className="chassis-viewer" aria-label="Interactive chassis explorer">
+    <section className="chassis-viewer" aria-label={t('Interactive chassis explorer', '互动底盘探索')}>
+      <div className="power-path">
+        <span role="status">{nextPart
+          ? `${pathIndex + 1} / ${powerPath.length} · ${pathIndex ? t('Next: ', '下一步：') : t('Start: ', '起点：')}${nextPart.label}`
+          : t('Power reaches both rear wheels.', '动力已传到两个后轮。')}</span>
+        <button onClick={() => {
+          if (pathIndex === powerPath.length) {
+            setPathIndex(0);
+            setPresetAngle('quarter');
+          } else selectPart(powerPath[pathIndex]);
+        }}>{nextPart ? t('Show me →', '查看 →') : t('Replay', '重新演示')}</button>
+      </div>
       <div className="chassis-stage">
-        {webglUnavailable ? <div className="viewer-fallback" role="status"><pre className="viewer-fallback-ascii" aria-hidden="true">{CAR}</pre><h3>3D view unavailable</h3><p>Your browser could not start the 3D model. You can still read about every part below.</p></div> : <>
-          <div ref={mountRef} className="viewer-canvas" role="img" aria-label="Rotatable model of the Lexus IS300. The selected part is shown through the body." />
+        {webglUnavailable ? <div className="viewer-fallback" role="status">
+          <pre className="viewer-fallback-ascii" aria-hidden="true">{CAR}</pre>
+          <h3>{t('3D view unavailable', '3D 视图不可用')}</h3>
+          <p>{t('Your browser could not start the 3D model. You can still read about every part below.', '浏览器无法加载 3D 模型。你仍可在下方查看各部件的介绍。')}</p>
+        </div> : <>
+          <div ref={mountRef} className="viewer-canvas" role="img" aria-label={t('Rotatable model of the Lexus IS300. The selected part is shown through the body.', '可旋转的雷克萨斯 IS300 模型。透过车身可以看到选中的部件。')} />
           <div ref={calloutRef} className="part-callout" aria-hidden="true">
             <span className="part-callout-dot" />
-            <span className="part-callout-label" key={activeHighlight}><strong>{partLabels[activeHighlight]}</strong>{PART_WHERE[activeHighlight]}</span>
+            <span className="part-callout-label" key={activeHighlight}><strong>{currentDetail.label}</strong>{currentDetail.where}</span>
           </div>
-          <span className="viewer-caption">Tap the car to find a part</span>
+          <span className="viewer-caption">{t('Tap the car to find a part', '点按车身查找部件')}</span>
         </>}
         <div className="viewer-dock viewer-dock-top">
-          <div className="viewer-toggles" role="group" aria-label="Model controls">
-            <button disabled={webglUnavailable} aria-pressed={isRotating} onClick={() => setIsRotating(!isRotating)}><RotateCw size={15} aria-hidden="true" />Auto-rotate</button>
-            <button disabled={webglUnavailable} aria-pressed={explodedView} onClick={() => setExplodedView(!explodedView)}><Layers size={15} aria-hidden="true" />Exploded view</button>
-            <button disabled={webglUnavailable} aria-pressed={bodyVisible} onClick={() => setBodyVisible(!bodyVisible)}><Eye size={15} aria-hidden="true" />Body</button>
+          <div className="viewer-toggles" role="group" aria-label={t('Model controls', '模型控制')}>
+            <button disabled={webglUnavailable} aria-pressed={isRotating} onClick={() => setIsRotating(!isRotating)}><RotateCw size={15} aria-hidden="true" />{t('Auto-rotate', '自动旋转')}</button>
+            <button disabled={webglUnavailable} aria-pressed={explodedView} onClick={() => setExplodedView(!explodedView)}><Layers size={15} aria-hidden="true" />{t('Exploded view', '分解视图')}</button>
+            <button disabled={webglUnavailable} aria-pressed={bodyVisible} onClick={() => setBodyVisible(!bodyVisible)}><Eye size={15} aria-hidden="true" />{t('Body', '车身')}</button>
           </div>
         </div>
         <div className="viewer-dock viewer-dock-bottom">
-          <Segmented size="sm" label="Camera angle" value={cameraPreset} onChange={setPresetAngle}
-            options={[{ value: 'quarter', label: 'Perspective' }, { value: 'top', label: 'Top' }, { value: 'side', label: 'Side' }, { value: 'engine', label: 'Engine' }]} />
+          <Segmented size="sm" label={t('Camera angle', '观察角度')} value={cameraPreset} onChange={setPresetAngle}
+            options={[{ value: 'quarter', label: t('Perspective', '透视') }, { value: 'top', label: t('Top', '俯视') }, { value: 'side', label: t('Side', '侧视') }, { value: 'engine', label: partDetails.engine.label }]} />
         </div>
       </div>
-      <div className="part-picker" role="group" aria-label="Explore chassis parts">
-        {Object.keys(COMPONENT_DETAILS).map(key => <button key={key} className="part-button" aria-pressed={activeHighlight === key} onClick={event => { selectPart(key); event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }}>{partLabels[key]}</button>)}
+      <div className="part-picker" role="group" aria-label={t('Explore chassis parts', '探索底盘部件')}>
+        {Object.keys(partDetails).map(key => <button key={key} className="part-button" aria-pressed={activeHighlight === key} onClick={event => { selectPart(key); event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }}>{partDetails[key].label}</button>)}
       </div>
       <div className="part-detail" aria-live="polite" aria-atomic="true">
-        <div className="part-detail-heading"><h3>{currentDetail.name}</h3><span className="part-detail-tag">{currentDetail.tag}</span></div>
+        <div className="part-detail-heading"><h3>{currentDetail.name ?? currentDetail.label}</h3><span className="part-detail-tag">{currentDetail.tag}</span></div>
         <ul>{currentDetail.bullets.map(bullet => <li key={bullet}>{bullet}</li>)}</ul>
-        <details className="part-spec-details" key={activeHighlight}><summary>Model details</summary><dl className="part-specs">{currentDetail.specs.map(spec => <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.val}</dd></div>)}</dl></details>
+        <details className="part-spec-details" key={activeHighlight}><summary>{t('Model details', '车型参数')}</summary><dl className="part-specs">{currentDetail.specs.map(spec => <div key={spec.label}><dt>{spec.label}</dt><dd>{spec.val}</dd></div>)}</dl></details>
       </div>
     </section>
   );

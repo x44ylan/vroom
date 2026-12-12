@@ -14,6 +14,14 @@
 
 How a car really works, explained with interactive models of a Lexus IS300. Fifteen short lessons cover the engine, turbo, gears, differential, brakes, steering, suspension, tyre grip, cooling, aerodynamics, electronics, add-ons and EVs, then finish with a quiz.
 
+## Learning in English or Chinese
+
+- Use **中文 / EN** in the header to change the course language without resetting the current model. The glossary has its own English, Simplified Chinese and bilingual modes.
+- Select an underlined word or open **Terminology**. Search the 41 terms in English, Chinese or Pinyin, with or without tones (for example `torque`, `扭矩`, `niǔjǔ` or `niuju`).
+- A dot marks a lesson you have opened. A check marks a correct checkpoint answer or a finished final quiz. Retake a checkpoint to practise. **Reset progress** clears course progress, not your language settings or car.
+- Fit accessories in `/#addons` and return home to see your build. **Back to stock** clears the fitted parts. Progress, preferences and selections are stored locally in this browser, not synced to a server.
+- Lessons load on demand. The 3D views need WebGL; the text, glossary, component explanations and other lessons remain usable without it.
+
 ## Comprehensive Interactive Modules
 
 1. **3D Powertrain & Chassis Explorer (`ChassisViewer3D`)**
@@ -116,7 +124,7 @@ npm run test:e2e
 
 ## UX verification
 
-The explorer groups all 13 topics into a desktop sidebar and an accessible mobile dialog.
+The explorer groups all 15 lessons in a desktop drawer and a mobile bottom sheet.
 Topic URLs (for example `/#engine`) support refresh and browser history. Every topic has
 an introduction, an experiment prompt, and previous/next navigation.
 
@@ -129,7 +137,9 @@ PLAYWRIGHT_BASE_URL=https://vroom.example.com npm run test:e2e
 ```
 
 The suite covers all modules, the complete quiz flow, deep links, keyboard focus,
-mobile navigation, 375px layouts, labeled sliders, and unavailable WebGL. Desktop,
+mobile navigation, 375px layouts, labeled sliders, and unavailable WebGL. `tests/learning.spec.js`
+also exercises Chinese lessons at 360px with 4× Chromium CPU throttling, glossary lookup,
+checkpoint completion and garage persistence. Emulation does not measure physical device GPU performance. Desktop,
 mobile overview, and mobile engine screenshots are generated under
 `test-results/app-save-desktop-and-mobile-UX-review-screenshots/`.
 

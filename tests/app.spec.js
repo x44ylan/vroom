@@ -193,6 +193,8 @@ test('every topic fits a narrow phone and loads without runtime errors', async (
 test('chassis controls communicate state and part details remain available', async ({ page }) => {
   await page.goto('/#chassis');
   const orbit = page.getByRole('button', { name: 'Auto-rotate', exact: true });
+  await expect(orbit).toHaveAttribute('aria-pressed', 'false');
+  await orbit.click();
   await expect(orbit).toHaveAttribute('aria-pressed', 'true');
   await orbit.click();
   await expect(orbit).toHaveAttribute('aria-pressed', 'false');
@@ -319,6 +321,36 @@ test('complete the quiz and start again on mobile', async ({ page }) => {
   await expect(card.locator('button.w-full').first()).toBeEnabled();
 });
 
+
+test('terminology searches both languages and shares preferences with lessons', async ({ page }) => {
+  await page.goto('/#engine');
+  const trigger = page.getByRole('button', { name: /Terminology/ });
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: /Terminology/ });
+  const search = dialog.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await search.fill(' 扭矩 ');
+  await expect(dialog.locator('dt')).toHaveCount(1);
+  await expect(dialog.locator('dt')).toContainText('Torque');
+  await search.fill('not-a-term');
+  await dialog.getByRole('button', { name: 'Clear search' }).click();
+  await expect(dialog.locator('dt').filter({ hasText: 'Downforce' })).toHaveCount(1);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await search.fill('pIsTon');
+  await dialog.getByRole('button', { name: '中文', exact: true }).click();
+  await expect(dialog.locator('dt')).toHaveText('活塞');
+  await expect(dialog.locator('dd')).toContainText('气缸');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(trigger).toBeFocused();
+  await page.reload();
+  await page.locator('.lesson-vocabulary summary').click();
+  await expect(page.locator('.lesson-vocabulary dt').first()).toHaveText('活塞');
+  await page.locator('.lesson-vocabulary').getByRole('button', { name: 'English' }).click();
+  await trigger.click();
+  await search.fill('活塞');
+  await expect(dialog.locator('dt')).toHaveText('Piston');
+});
 
 test('beginner can open definitions and see the selected engine stroke', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -473,6 +505,7 @@ test('choosing a part shows where it sits on the car, and tapping the car finds 
   await page.locator('.part-picker').getByRole('button', { name: 'Exhaust' }).click();
   await page.getByRole('button', { name: 'Top', exact: true }).click();
   await expect(callout).toContainText('out the back');
+  await expect(callout).toHaveClass(/is-visible/);
   await settled();
   await stage.locator('canvas').click({ position: { x, y } });
   await expect(page.locator('.part-picker').getByRole('button', { name: 'Engine' })).toHaveAttribute('aria-pressed', 'true');

@@ -58,11 +58,11 @@ export function createMaterials() {
     moulding: new THREE.MeshPhysicalMaterial({ color: new THREE.Color('#757575'), roughness: 0.5, clearcoat: 0.8, clearcoatRoughness: 0.1 }),
     underbody: new THREE.MeshStandardMaterial({ color: 0x0f0f0f, roughness: 0.95 }),
     glass: new THREE.MeshPhysicalMaterial({ color: 0x191919, metalness: 0, roughness: 0.03, clearcoat: 1, clearcoatRoughness: 0.02, transparent: true, opacity: 0.82, envMapIntensity: 1.6 }),
-    tyre: new THREE.MeshStandardMaterial({ color: 0x151515, roughness: 0.9 }),
+    tyre: new THREE.MeshStandardMaterial({ color: 0x202022, roughness: 0.79 }),
     chrome: new THREE.MeshStandardMaterial({ color: 0xf2f2f2, metalness: 1, roughness: 0.1 }),
-    lamp: new THREE.MeshPhysicalMaterial({ color: 0xe7e7e7, metalness: 0.6, roughness: 0.12, clearcoat: 1, emissive: 0xeaeaea, emissiveIntensity: 0 }),
-    tailLamp: new THREE.MeshPhysicalMaterial({ color: 0x777777, roughness: 0.18, clearcoat: 1, emissive: 0xc3c3c3, emissiveIntensity: 0 }),
-    rim: new THREE.MeshStandardMaterial({ color: 0xcfcfcf, metalness: 1, roughness: 0.22 }),
+    lamp: new THREE.MeshPhysicalMaterial({ color: 0x323942, metalness: 0.6, roughness: 0.18, clearcoat: 0.65, emissive: 0xffffff, emissiveIntensity: 1.4 }),
+    tailLamp: new THREE.MeshPhysicalMaterial({ color: 0x770913, roughness: 0.18, clearcoat: 1, emissive: 0xff101a, emissiveIntensity: 1.2 }),
+    rim: new THREE.MeshStandardMaterial({ color: 0xc4c8cb, metalness: 0.92, roughness: 0.28 }),
     caliper: new THREE.MeshStandardMaterial({ color: 0xa1a1a1, metalness: 0.3, roughness: 0.4 }),
     chassis: new THREE.MeshStandardMaterial({ color: 0x474747, metalness: 0.7, roughness: 0.5 }),
     exhaust: new THREE.MeshStandardMaterial({ color: 0xbebebe, metalness: 1, roughness: 0.25 }),
@@ -76,7 +76,27 @@ export function createMaterials() {
 //   from the camera, and a ripple runs across the body from the part so you can see where it sits.
 export const MAX_ZONES = 4;
 
-function addReveal(material, uniforms) {
+// The GLB shares one lens material across both ends and the side markers.
+// Work in car-local metres so the reflectors stay aligned during rotation.
+const lensDetail = `
+  float xLens = abs(vCarPos.x);
+  float yLens = vCarPos.y;
+  if (vCarPos.z < 0.0) {
+    float radius = length(vec2(xLens - 0.644, yLens - 0.769));
+    float ring = 1.0 - smoothstep(0.012, 0.029, abs(radius - 0.076));
+    totalEmissiveRadiance *= vec3(1.0, 0.009, 0.014) * (0.16 + 1.8 * ring);
+  } else if (vCarPos.z < 1.5 || xLens > 0.796) {
+    totalEmissiveRadiance *= vec3(0.95, 0.25, 0.015);
+  } else if (yLens < 0.42) {
+    totalEmissiveRadiance *= vec3(0.4, 0.42, 0.46) * (1.0 - smoothstep(0.025, 0.055, length(vec2(xLens - 0.73, yLens - 0.325))));
+  } else {
+    float d = min(length(vec2(xLens - 0.568, yLens - 0.57)), length(vec2(xLens - 0.709, yLens - 0.586)));
+    float core = 1.0 - smoothstep(0.018, 0.052, d);
+    float rim = 1.0 - smoothstep(0.003, 0.011, abs(d - 0.054));
+    totalEmissiveRadiance *= vec3(0.68, 0.85, 1.0) * (3.4 * core + 0.8 * rim);
+  }`;
+
+function addReveal(material, uniforms, isLens) {
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, uniforms);
     shader.vertexShader = shader.vertexShader
@@ -127,8 +147,9 @@ function addReveal(material, uniforms) {
         vec3 rgb = mix(ghost, outgoingLight, painted) + uScanColor * glow;
         float alpha = mix(0.08 + fres * 0.6, diffuseColor.a, painted);
         gl_FragColor = vec4(rgb, max(alpha, min(glow, 1.0)));`);
+    if (isLens) shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', lensDetail);
   };
-  material.customProgramCacheKey = () => `reveal-${material.type}-${material.transparent}`;
+  material.customProgramCacheKey = () => `reveal-${material.type}-${material.transparent}-${isLens}`;
   material.transparent = true;
 }
 
@@ -158,7 +179,7 @@ export async function loadCar(renderer, { ghost = [] } = {}) {
     uZoneB: { value: Array.from({ length: MAX_ZONES }, () => new THREE.Vector4()) },
     uLens: { value: 0 }, uWave: { value: 0 }, uWaveAmp: { value: 0 }, uCamLocal: { value: new THREE.Vector3() },
   };
-  for (const key of ['paint', 'trimBlack', 'moulding', 'glass', 'chrome', 'lamp', 'tailLamp', 'gap', 'wiper', ...ghost]) addReveal(mats[key], uniforms);
+  for (const key of ['paint', 'trimBlack', 'moulding', 'glass', 'chrome', 'lamp', 'tailLamp', 'gap', 'wiper', ...ghost]) addReveal(mats[key], uniforms, key === 'lamp');
 
   const wheels = [];
   car.traverse(o => {
@@ -183,7 +204,8 @@ export function createStage(renderer, { transparent = true } = {}) {
   const key = new THREE.DirectionalLight(0xffffff, 1.6);
   key.position.set(3.5, 8, 4);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  const shadowSize = window.matchMedia('(max-width: 767px), (pointer: coarse)').matches ? 1024 : 2048;
+  key.shadow.mapSize.set(shadowSize, shadowSize);
   Object.assign(key.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
   key.shadow.bias = -0.0003;
   key.shadow.radius = 8;
@@ -220,7 +242,7 @@ export function createStage(renderer, { transparent = true } = {}) {
         float line = 1.0 - min(min(g.x, g.y), 1.0);
         float r = length(vP);
         float reach = uGrow * 12.0;
-        float fade = smoothstep(reach, reach - 3.0, r) * smoothstep(12.0, 2.0, r);
+        float fade = (1.0 - smoothstep(reach - 3.0, reach, r)) * (1.0 - smoothstep(2.0, 8.0, r));
         float ring = exp(-pow((r - reach) / 0.12, 2.0)) * step(uGrow, 0.99);
         gl_FragColor = vec4(uColor, line * fade * 0.22 + ring * 0.6);
       }`,

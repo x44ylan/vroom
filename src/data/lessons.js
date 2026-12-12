@@ -2,15 +2,13 @@
 export const lessons = {
   chassis: {
     label: 'Car overview', title: 'Take the car apart',
-    description: 'The engine produces rotation. The gearbox and driveshaft carry it to the rear wheels. Use this Lexus IS300 model to see where those parts sit and how they connect.',
-    tip: 'Choose Engine below the model, then Transmission and Driveshaft. Follow the route from the front of the car to the rear wheels.',
+    description: 'Follow power from the engine to the rear wheels of this Lexus IS300.',
     takeaway: 'The parts work as a chain. The engine supplies the movement, the gears change speed and turning force, and the differential passes that movement to the wheels.',
     terms: [['Chassis', 'The structure and running parts of the car, including its suspension and wheels.'], ['Powertrain', 'The engine and the parts that carry its turning force to the wheels.']],
   },
   engine: {
     label: 'Engine', title: 'How the engine makes the wheels turn',
-    description: 'Burning fuel and air pushes a piston down inside a cylinder. A connecting rod turns that up-and-down movement into rotation at the crankshaft. The animation shows one cylinder going through its four steps.',
-    tip: 'Select “3. Power” to pause at the moment the burning mixture pushes the piston down. Then select “4. Exhaust” to see how the used gases leave.',
+    description: 'A connecting rod turns the piston’s up-and-down motion into rotation at the crankshaft. Which stroke supplies the push?',
     takeaway: 'Only the power stroke gets a push from burning fuel. The other strokes bring in a fresh mixture, squeeze it, and clear the cylinder for the next cycle.',
     terms: [['Piston', 'The moving part that slides up and down inside a cylinder.'], ['Crankshaft', 'The rotating shaft connected to the pistons. It carries their movement toward the gearbox.'], ['RPM', 'Revolutions per minute: how many complete turns a shaft makes in one minute.']],
     source: { label: 'U.S. Department of Energy: engine basics', url: 'https://www.energy.gov/cmei/vehicles/articles/internal-combustion-engine-basics' },

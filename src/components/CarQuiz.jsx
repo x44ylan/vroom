@@ -1,17 +1,67 @@
 import React, { useState } from 'react';
 import { HelpCircle, CheckCircle2, XCircle, RotateCcw, Award } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../data/carSystems.js';
+import { lessonsZh } from '../data/lessonsZh.js';
+import { useLanguage } from '../lib/language.jsx';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 import confetti from 'canvas-confetti';
 
-export default function CarQuiz() {
+const questionsZh = {
+  1: {
+    question: '在哪个冲程里，燃油燃烧会推动活塞？',
+    options: [
+      '进气冲程：活塞下移，吸入空气和燃油。',
+      '做功冲程：气体膨胀，推动活塞向下运动。',
+      '排气冲程：活塞把废气推出气缸。',
+    ],
+    explanation: '在做功冲程，混合气燃烧后膨胀，推动活塞向下运动。活塞通过连杆带动曲轴旋转。进气和排气则为气缸的下一轮工作做准备。',
+  },
+  2: {
+    question: '保持发动机转速不变，从一挡换到五挡，会发生什么变化？',
+    options: [
+      '车轮转得更慢，扭矩更大。',
+      '变速箱让发动机产生了额外的功率。',
+      '车轮转得更快，扭矩更小。',
+    ],
+    explanation: '发动机转速相同时，挡位越高，车轮转得越快，但传到车轮的扭矩越小。一挡能提供较大的扭矩，让汽车更容易起步。',
+  },
+  3: {
+    question: '汽车左转时，为什么右后轮转得更快？',
+    options: [
+      '右后轮在弯道外侧，要走的路更长。',
+      '右后轮离弯道的圆心更近。',
+      '差速器把两个后轮锁在一起。',
+    ],
+    explanation: '左转时，右轮在弯道外侧。它要在相同的时间里走更长的路，所以必须转得更快。差速器允许左右车轮以不同的转速转动。',
+  },
+  4: {
+    question: '汽车驶过凸起的路面后，什么能让车身停止弹跳？',
+    options: [
+      '差速器通过改变车轮转速来减少弹跳。',
+      '减振器给悬架的上下运动施加阻力。',
+      '只靠弹簧就够了，因为它回弹时不会损失能量。',
+    ],
+    explanation: '弹簧受压后会回弹。减振器给这种运动施加阻力，消耗振动的能量，让车身的弹跳逐渐平息。',
+  },
+  5: {
+    question: '车身形状和空气条件不变时，车速变为原来的 2 倍，风阻会怎样变化？',
+    options: ['保持不变。', '变为原来的 2 倍。', '变为原来的约 4 倍。'],
+    explanation: '风阻与车速的平方成正比。车速变为原来的 2 倍，风阻就变为原来的 2 × 2，也就是 4 倍。以两倍的速度克服这样的风阻，所需的功率约为原来的 8 倍。',
+  },
+};
+
+export default function CarQuiz({ onComplete }) {
+  const { zh, t } = useLanguage();
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState({});
   const [isSubmitted, setIsSubmitted] = useState(false);
 
   const question = QUIZ_QUESTIONS[currentIdx];
+  const translation = questionsZh[question.id];
+  const lessonLabel = (item) => t(item.lessonLabel, lessonsZh[item.lessonId].label);
+  const newTabHint = t(' (opens in a new tab)', '（在新标签页中打开）');
   const userChoice = selectedAnswers[currentIdx];
 
   const handleSelect = (optionIdx) => {
@@ -35,6 +85,7 @@ export default function CarQuiz() {
 
   const handleFinish = () => {
     setIsSubmitted(true);
+    onComplete?.();
     const score = calculateScore();
     if (score >= 4 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
@@ -59,18 +110,18 @@ export default function CarQuiz() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <CardTitle>Five questions about how cars work</CardTitle>
-              <Badge variant="secondary" className="hidden sm:inline-flex">Review</Badge>
+              <CardTitle>{t('Five questions about how cars work', '汽车原理五问')}</CardTitle>
+              <Badge variant="secondary" className="hidden sm:inline-flex">{t('Review', '复习')}</Badge>
             </div>
-            <CardDescription>Choose an answer to see the explanation. You can open the related lesson without losing your place.</CardDescription>
+            <CardDescription>{t('Choose an answer to see the explanation. You can open the related lesson without losing your place.', '选好答案就能看到解析。打开相关课程复习时，答题进度会保留。')}</CardDescription>
           </div>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
           <span className="text-xs font-mono text-slate-400">
-            Question {currentIdx + 1} of {QUIZ_QUESTIONS.length}
+            {t(`Question ${currentIdx + 1} of ${QUIZ_QUESTIONS.length}`, `第 ${currentIdx + 1} 题，共 ${QUIZ_QUESTIONS.length} 题`)}
           </span>
-          <Button size="icon" variant="secondary" onClick={handleReset} title="Reset Quiz">
+          <Button size="icon" variant="secondary" onClick={handleReset} title={t('Reset Quiz', '重新开始答题')}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
@@ -80,7 +131,7 @@ export default function CarQuiz() {
         {!isSubmitted ? (
           <div className="space-y-6">
             <h4 className="text-sm sm:text-base font-semibold text-white leading-relaxed">
-              {question.question}
+              {t(question.question, translation.question)}
             </h4>
 
             <div className="quiz-options space-y-2.5">
@@ -106,12 +157,12 @@ export default function CarQuiz() {
                     onClick={() => handleSelect(optIdx)}
                     className={`w-full p-3.5 sm:p-4 rounded-xl text-left border transition-[background-color,color,transform] duration-150 text-xs sm:text-sm flex items-start justify-between gap-3 ${btnStyle}`}
                   >
-                    <span className="leading-relaxed">{opt.text}</span>
+                    <span className="leading-relaxed">{t(opt.text, translation.options[optIdx])}</span>
                     {hasAnswered && opt.isCorrect && (
-                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-label="Correct answer" />
+                      <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-label={t('Correct answer', '正确答案')} />
                     )}
                     {hasAnswered && isSelected && !opt.isCorrect && (
-                      <XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-label="Your answer" />
+                      <XCircle className="w-4 h-4 shrink-0 mt-0.5" aria-label={t('Your answer', '你的答案')} />
                     )}
                   </button>
                 );
@@ -121,21 +172,25 @@ export default function CarQuiz() {
             {userChoice !== undefined && (
               <div role="status" className="quiz-explanation p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2">
                 <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                  {question.options[userChoice].isCorrect ? 'Correct.' : 'Not quite.'} Here is why:
+                  {question.options[userChoice].isCorrect
+                    ? t('Correct. Here is why:', '答对了！解析如下：')
+                    : t('Not quite. Here is why:', '这题没答对，看看原因：')}
                 </span>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  {question.explanation}
+                  {t(question.explanation, translation.explanation)}
                 </p>
-                <a className="lesson-review-link" href={`#${question.lessonId}`} target="_blank" rel="noopener noreferrer">Review: {question.lessonLabel}<span className="sr-only"> (opens in a new tab)</span></a>
+                <a className="lesson-review-link" href={`#${question.lessonId}`} target="_blank" rel="noopener noreferrer">
+                  {t('Review: ', '复习：')}{lessonLabel(question)}<span className="sr-only">{newTabHint}</span>
+                </a>
               </div>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-slate-800">
-              <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label="Quiz questions">
+              <div className="flex gap-1.5 overflow-x-auto" role="group" aria-label={t('Quiz questions', '选择题号')}>
                 {QUIZ_QUESTIONS.map((_, idx) => (
                   <button
                     key={idx}
-                    aria-label={`Question ${idx + 1}${selectedAnswers[idx] !== undefined ? ", answered" : ""}`}
+                    aria-label={t(`Question ${idx + 1}`, `第 ${idx + 1} 题`) + (selectedAnswers[idx] !== undefined ? t(', answered', '，已作答') : '')}
                     aria-current={currentIdx === idx ? "step" : undefined}
                     onClick={() => setCurrentIdx(idx)}
                     className={`w-7 h-7 rounded-lg text-xs font-mono font-bold transition-[background-color,color,transform] duration-150 ${
@@ -151,7 +206,9 @@ export default function CarQuiz() {
                 ))}
               </div>
 
-              {currentIdx === QUIZ_QUESTIONS.length - 1 && !isAllAnswered && <p className="text-slate-300">Answer all five questions to see your score. Use the numbered buttons to return to any you skipped.</p>}
+              {currentIdx === QUIZ_QUESTIONS.length - 1 && !isAllAnswered && (
+                <p className="text-slate-300">{t('Answer all five questions to see your score. Use the numbered buttons to return to any you skipped.', '答完五道题就能查看成绩。点击题号可以回到跳过的题目。')}</p>
+              )}
               <div className="flex gap-2 w-full sm:w-auto">
                 {currentIdx < QUIZ_QUESTIONS.length - 1 ? (
                   <Button
@@ -161,7 +218,7 @@ export default function CarQuiz() {
                     onClick={() => setCurrentIdx(currentIdx + 1)}
                     className="flex-1 sm:flex-none"
                   >
-                    Next question →
+                    {t('Next question →', '下一题 →')}
                   </Button>
                 ) : (
                   <Button
@@ -171,7 +228,7 @@ export default function CarQuiz() {
                     onClick={handleFinish}
                     className="flex-1 sm:flex-none"
                   >
-                    See my score
+                    {t('See my score', '查看成绩')}
                   </Button>
                 )}
               </div>
@@ -182,19 +239,22 @@ export default function CarQuiz() {
             <div className="inline-flex p-3 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 mb-2">
               <Award className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
-            <h4 className="text-xl sm:text-2xl font-bold text-white">You have finished the quiz</h4>
+            <h4 className="text-xl sm:text-2xl font-bold text-white">{t('You have finished the quiz', '你已完成小测！')}</h4>
             <p className="text-xs sm:text-sm text-slate-400">
-              You scored <span className="text-amber-400 font-bold text-base sm:text-lg">{calculateScore()}</span> out of {QUIZ_QUESTIONS.length}
+              {zh ? `共 ${QUIZ_QUESTIONS.length} 题，你答对了 ` : 'You scored '}
+              <span className="text-amber-400 font-bold text-base sm:text-lg">{calculateScore()}</span>
+              {t(` out of ${QUIZ_QUESTIONS.length}`, ' 题')}
             </p>
 
             <div className="quiz-review">
-              <h3>Review the lessons</h3>
+              <h3>{t('Review the lessons', '复习课程')}</h3>
               {QUIZ_QUESTIONS.map((item, idx) => <a className="lesson-review-link" key={item.id} href={`#${item.lessonId}`} target="_blank" rel="noopener noreferrer">
-                <span>{item.lessonLabel}<span className="sr-only"> (opens in a new tab)</span></span><span>{item.options[selectedAnswers[idx]]?.isCorrect ? 'Correct' : 'Review this idea'}</span>
+                <span>{lessonLabel(item)}<span className="sr-only">{newTabHint}</span></span>
+                <span>{item.options[selectedAnswers[idx]]?.isCorrect ? t('Correct', '答对了') : t('Review this idea', '复习这个知识点')}</span>
               </a>)}
             </div>
             <Button onClick={handleReset} variant="default" className="mt-2">
-              Try again
+              {t('Try again', '再试一次')}
             </Button>
           </div>
         )}

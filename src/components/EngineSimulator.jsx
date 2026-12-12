@@ -4,47 +4,50 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/
 import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 import { Stage } from './diagram/kit.jsx';
+import { useLanguage } from '../lib/language.jsx';
 
 export default function EngineSimulator() {
-  const [isPlaying, setIsPlaying] = useState(true);
+  const { zh, t } = useLanguage();
+  const [isPlaying, setIsPlaying] = useState(() => !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [compared, setCompared] = useState(false);
   const [rpm, setRpm] = useState(1200);
   const [cycleAngle, setCycleAngle] = useState(0);
   const animRef = useRef(null);
   const lastTimeRef = useRef(performance.now());
 
   useEffect(() => {
+    if (!isPlaying) return;
+    lastTimeRef.current = performance.now();
     const loop = (now) => {
       const dt = (now - lastTimeRef.current) / 1000;
       lastTimeRef.current = now;
-      if (isPlaying) {
-        const visualDegPerSec = (rpm / 1200) * 90;
-        setCycleAngle((prev) => (prev + visualDegPerSec * dt) % 720);
-      }
+      const visualDegPerSec = (rpm / 1200) * 90;
+      setCycleAngle((prev) => (prev + visualDegPerSec * dt) % 720);
       animRef.current = requestAnimationFrame(loop);
     };
     animRef.current = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(animRef.current);
   }, [isPlaying, rpm]);
 
-  let currentStroke = 'Intake';
+  let currentStroke;
   let strokeIndex = 0;
   let valveIntakeOpen = false;
   let valveExhaustOpen = false;
   let isCombustionActive = false;
 
   if (cycleAngle < 180) {
-    currentStroke = '1. Intake Stroke';
+    currentStroke = t('1. Intake Stroke', '1. 进气冲程');
     strokeIndex = 0;
     valveIntakeOpen = true;
   } else if (cycleAngle < 360) {
-    currentStroke = '2. Compression Stroke';
+    currentStroke = t('2. Compression Stroke', '2. 压缩冲程');
     strokeIndex = 1;
   } else if (cycleAngle < 540) {
-    currentStroke = '3. Power / Combustion';
+    currentStroke = t('3. Power / Combustion', '3. 做功冲程（燃烧）');
     strokeIndex = 2;
     if (cycleAngle < 430) isCombustionActive = true;
   } else {
-    currentStroke = '4. Exhaust Stroke';
+    currentStroke = t('4. Exhaust Stroke', '4. 排气冲程');
     strokeIndex = 3;
     valveExhaustOpen = true;
   }
@@ -68,15 +71,21 @@ export default function EngineSimulator() {
   const intakeLift = lift(0), exhaustLift = lift(540);
   const sparking = cycleAngle >= 352 && cycleAngle <= 380;
   const burnT = isCombustionActive ? Math.max(0, 1 - (cycleAngle - 360) / 70) : 0;
-  const gasFill = strokeIndex === 0 ? '#c9c9c9' : strokeIndex === 1 ? '#cccccc' : strokeIndex === 2 ? '#d5d5d5' : '#7f7f7f';
+  const gasFill = ['#79caff', '#79caff', '#ff9e47', '#aaa'][strokeIndex];
   const gasOpacity = strokeIndex === 0 ? 0.28 : strokeIndex === 1 ? 0.22 + (cycleAngle - 180) / 180 * 0.35 : strokeIndex === 2 ? 0.25 + burnT * 0.55 : 0.32;
 
   return (
     <Card className="w-full">
       <CardHeader className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
         <div>
-          <CardTitle>The four engine strokes</CardTitle>
-          <CardDescription>The animation is slowed down so you can follow it. Select a step to pause and read what happens.</CardDescription>
+          <CardTitle>{t('The four engine strokes', '发动机的四个冲程')}</CardTitle>
+          <CardDescription aria-live="polite">
+            {compared
+              ? t('Both strokes move the piston down. Only Power uses expanding gas to drive the crankshaft.', '这两个冲程中，活塞都向下运动。只有在做功冲程中，膨胀的气体才会推动活塞，带动曲轴旋转。')
+              : !isPlaying && strokeIndex === 2
+                ? t('Now select Intake. What changes above the piston?', '现在选择“进气”。活塞上方发生了什么变化？')
+                : t('Select Power to freeze the slow-motion cycle as the fuel burns.', '选择“做功”，让慢动作演示停在燃料燃烧的瞬间。')}
+          </CardDescription>
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -86,14 +95,15 @@ export default function EngineSimulator() {
             onClick={() => setIsPlaying(!isPlaying)}
           >
             {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isPlaying ? 'Pause' : 'Start'}</span>
+            <span>{isPlaying ? t('Pause', '暂停') : t('Start', '开始')}</span>
           </Button>
 
           <Button
             size="icon"
             variant="outline"
-            onClick={() => setCycleAngle(0)}
-            title="Reset"
+            onClick={() => { setCycleAngle(0); setRpm(1200); setCompared(false); }}
+            aria-label={t('Reset engine', '重置发动机')}
+            title={t('Reset', '重置')}
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </Button>
@@ -104,15 +114,15 @@ export default function EngineSimulator() {
         {/* SVG Engine Cross Section */}
         <div className="lg:col-span-6 flex flex-col items-center">
           <div className="diagram-frame relative w-full max-w-[460px] aspect-[6/7]">
-            <Stage viewBox="0 0 360 420" label={`Engine cylinder cutaway during the ${currentStroke}`}>
+            <Stage viewBox="0 0 360 420" label={zh ? `发动机气缸剖面图：${currentStroke}` : `Engine cylinder cutaway during the ${currentStroke}`}>
               <ellipse cx="180" cy="400" rx="150" ry="14" fill="url(#k-floor)" />
               {/* Ports: intake on the left, exhaust on the right */}
               <path d="M4 70 H96 Q120 70 128 96" fill="none" stroke="url(#k-iron)" strokeWidth="30" />
               <path d="M356 70 H264 Q240 70 232 96" fill="none" stroke="url(#k-iron)" strokeWidth="30" />
               {intakeLift > 1 && [0, 1, 2].map(i => <circle key={i} r="3" fill="#cfcfcf" opacity=".8" cx={20 + ((cycleAngle * 1.6 + i * 34) % 100)} cy={70 + Math.sin(i + cycleAngle / 20) * 6} />)}
               {exhaustLift > 1 && [0, 1, 2].map(i => <circle key={i} r="3.5" fill="#b5b5b5" opacity=".6" cx={340 - ((cycleAngle * 1.6 + i * 34) % 100)} cy={70 + Math.sin(i + cycleAngle / 20) * 6} />)}
-              <text x="10" y="44" fill={intakeLift > 1 ? '#cfcfcf' : '#777777'} fontSize="11" fontWeight="600">AIR + FUEL IN</text>
-              <text x="350" y="44" fill={exhaustLift > 1 ? '#d5d5d5' : '#777777'} fontSize="11" fontWeight="600" textAnchor="end">EXHAUST OUT</text>
+              <text x="10" y="44" fill={intakeLift > 1 ? '#cfcfcf' : '#777777'} fontSize="11" fontWeight="600">{t('AIR + FUEL IN', '吸入空气和燃料')}</text>
+              <text x="350" y="44" fill={exhaustLift > 1 ? '#d5d5d5' : '#777777'} fontSize="11" fontWeight="600" textAnchor="end">{t('EXHAUST OUT', '排出废气')}</text>
 
               {/* Cylinder head and block walls with water jackets */}
               <path d="M96 48 H264 V108 H232 L226 96 H134 L128 108 H96 Z" fill="url(#k-iron)" stroke="#202020" />
@@ -175,11 +185,11 @@ export default function EngineSimulator() {
 
           <div className="w-full max-w-[460px] mt-3 p-3 rounded-lg bg-slate-950/60 border border-slate-800">
             <div className="flex justify-between text-xs mb-1.5">
-              <span className="text-slate-400">Engine speed:</span>
-              <span className="text-slate-100 font-mono font-medium">{rpm} RPM</span>
+              <span className="text-slate-400">{t('Engine speed:', '发动机转速：')}</span>
+              <span className="text-slate-100 font-mono font-medium">{rpm} {t('RPM', '转/分')}</span>
             </div>
             <input
-              type="range" aria-label="Engine speed"
+              type="range" aria-label={t('Engine speed', '发动机转速')}
               min="600"
               max="6500"
               step="100"
@@ -194,10 +204,10 @@ export default function EngineSimulator() {
         <div className="lg:col-span-6 space-y-3">
           <div className="engine-strokes grid grid-cols-2 gap-2">
             {[
-              { idx: 0, name: '1. Intake', range: '0° - 180°', desc: 'The piston moves down and draws in fresh air and fuel.' },
-              { idx: 1, name: '2. Compression', range: '180° - 360°', desc: 'The piston moves up and squeezes the mixture into a smaller space.' },
-              { idx: 2, name: '3. Power', range: '360° - 540°', desc: 'A spark lights the mixture. The expanding gas pushes the piston down.' },
-              { idx: 3, name: '4. Exhaust', range: '540° - 720°', desc: 'The piston moves up and pushes the used gases out.' }
+              { idx: 0, name: t('1. Intake', '1. 进气'), range: '0° - 180°', desc: t('The piston moves down and draws in fresh air and fuel.', '活塞下行，吸入新鲜空气和燃料。') },
+              { idx: 1, name: t('2. Compression', '2. 压缩'), range: '180° - 360°', desc: t('The piston moves up and squeezes the mixture into a smaller space.', '活塞上行，把混合气压缩到更小的空间里。') },
+              { idx: 2, name: t('3. Power', '3. 做功'), range: '360° - 540°', desc: t('A spark lights the mixture. The expanding gas pushes the piston down.', '火花点燃混合气，气体膨胀，推动活塞下行。') },
+              { idx: 3, name: t('4. Exhaust', '4. 排气'), range: '540° - 720°', desc: t('The piston moves up and pushes the used gases out.', '活塞上行，将燃烧后的废气排出气缸。') }
             ].map((step) => {
               const isActive = strokeIndex === step.idx;
               return (
@@ -205,8 +215,9 @@ export default function EngineSimulator() {
                   key={step.idx}
                   aria-pressed={isActive}
                   onClick={() => {
+                    if (step.idx === 0 && !isPlaying && strokeIndex === 2) setCompared(true);
                     setIsPlaying(false);
-                    setCycleAngle(step.idx * 180 + 30);
+                    setCycleAngle(step.idx * 180 + 60);
                   }}
                   className={`p-2.5 rounded-lg text-left border transition-[background-color,color,transform] duration-150 ${
                     isActive
@@ -218,20 +229,20 @@ export default function EngineSimulator() {
                     <span className="text-xs font-medium text-slate-200">{step.name}</span>
                     <span className="text-[10px] font-mono text-slate-500">{step.range}</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 leading-normal line-clamp-2">{step.desc}</p>
+                  <p className="text-[11px] text-slate-400 leading-normal">{step.desc}</p>
                 </button>
               );
             })}
           </div>
 
           <div className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800 space-y-2 text-xs">
-            <span className="font-medium text-slate-200 block">How the cycle keeps going</span>
+            <span className="font-medium text-slate-200 block">{t('How the cycle keeps going', '发动机怎样维持运转？')}</span>
             <p className="text-slate-400 leading-relaxed text-[11px]">
-              The crankshaft keeps turning between power strokes. A heavy rotating disc called the flywheel helps smooth out the pulses. In a running engine, the other cylinders also take turns producing power.
+              {t('The crankshaft keeps turning between power strokes. A heavy rotating disc called the flywheel helps smooth out the pulses. In a running engine, the other cylinders also take turns producing power.', '在两次做功冲程之间，曲轴仍在转动。飞轮是一个随曲轴旋转的重圆盘，能减小转速波动。多缸发动机运转时，各个气缸还会轮流做功。')}
             </p>
             <details className="engine-numbers">
-              <summary>What do the numbers mean?</summary>
-              <p className="text-slate-400">RPM counts complete crankshaft turns per minute. The angle above the piston tracks its position in the cycle. One full cycle takes two crankshaft turns, or 720 degrees.</p>
+              <summary>{t('What do the numbers mean?', '这些数字代表什么？')}</summary>
+              <p className="text-slate-400">{t('RPM counts complete crankshaft turns per minute. The angle above the piston tracks its position in the cycle. One full cycle takes two crankshaft turns, or 720 degrees.', '转速（转/分）表示曲轴每分钟转多少圈。图中的角度表示活塞在当前循环中所处的阶段。完成一个循环，曲轴要转两圈，也就是 720°。')}</p>
             </details>
           </div>
         </div>

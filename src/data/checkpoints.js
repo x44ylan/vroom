@@ -1,0 +1,156 @@
+export const checkpoints = {
+  chassis: {
+    question: ['In this IS300, what changes the turning force before it reaches the rear differential?', '这辆 IS300 的动力传到后桥差速器之前，哪个部件能改变扭矩？'],
+    options: [
+      ['The driveshaft', '传动轴'],
+      ['The gearbox', '变速箱'],
+      ['The rear axle shafts', '后半轴'],
+    ],
+    correct: 1,
+    hint: ['The shafts carry rotation. Which part lets you choose a ratio?', '轴负责传递转动。哪个部件可以切换传动比？'],
+    explanation: ['The gearbox changes the balance of speed and turning force. The driveshaft carries that output to the rear differential.', '变速箱改变转速和扭矩的比例，再由传动轴把动力传到后桥差速器。'],
+  },
+  engine: {
+    question: ['A cylinder takes in air and fuel, but the mixture never ignites. Which stroke loses its push?', '气缸吸入了空气和燃油，但混合气没有点燃。哪个冲程会失去推动活塞的力？'],
+    options: [
+      ['The compression stroke', '压缩冲程'],
+      ['The exhaust stroke', '排气冲程'],
+      ['The power stroke', '做功冲程'],
+    ],
+    correct: 2,
+    hint: ['Think about when hot gas expands and drives the piston down.', '想一想，高温气体在哪个冲程膨胀并推动活塞下行？'],
+    explanation: ['Without combustion, the gas cannot give the piston its usual push on the power stroke.', '混合气没有燃烧，气体就无法在做功冲程中像平时那样推动活塞。'],
+  },
+  turbo: {
+    question: ['Boost is normal, but the compressed air barely cools before it reaches the engine. What would you check first?', '增压压力正常，但压缩空气进入发动机前几乎没有降温。应先检查哪里？'],
+    options: [
+      ['Airflow through the intercooler fins', '中冷器散热片之间的气流'],
+      ['Exhaust flow through the turbine', '流经涡轮的废气'],
+      ['The wastegate setting', '废气旁通阀的设定'],
+    ],
+    correct: 0,
+    hint: ['The pressure looks right. Follow the fresh air after it leaves the compressor.', '压力正常。想想新鲜空气离开压气机后会流经哪里。'],
+    explanation: ['The intercooler transfers heat to the outside air. Blocked fins can leave the intake air hot even at normal boost.', '中冷器把热量传给外界空气。散热片堵塞时，即使增压压力正常，进气温度也可能偏高。'],
+  },
+  transmission: {
+    question: ['With the same engine torque, which gear gives the wheels the most turning force for a hill start?', '发动机扭矩相同时，坡道起步用哪个挡位能让车轮获得最大扭矩？'],
+    options: [
+      ['Fifth gear', '五挡'],
+      ['First gear', '一挡'],
+      ['Third gear', '三挡'],
+    ],
+    correct: 1,
+    hint: ['Look for the gear that turns the wheels the slowest at a given engine speed.', '发动机转速相同时，哪个挡位让车轮转得最慢？'],
+    explanation: ['In first gear the engine turns more times per wheel revolution, trading wheel speed for turning force.', '挂一挡时，车轮每转一圈，发动机需要转更多圈。车轮转得慢，扭矩却更大。'],
+  },
+  differential: {
+    question: ['On a right-hand bend, the left rear wheel turns faster than the right. Neither tyre slips. Why?', '向右转弯时，左后轮转得比右后轮快，两个轮胎都没打滑。这是为什么？'],
+    options: [
+      ['The left wheel travels farther', '左轮走过的路程更长'],
+      ['The right wheel travels farther', '右轮走过的路程更长'],
+      ['Both wheels cover the same distance', '两个车轮走过的路程相同'],
+    ],
+    correct: 0,
+    hint: ['Picture two lanes on a running track. Which lane has the longer curve?', '想象跑道上相邻的两条弯道，哪一条更长？'],
+    explanation: ['The left wheel is on the outside. The differential lets it cover a longer arc in the same time.', '左轮在弯道外侧。差速器允许它转得更快，在相同时间内走完更长的弧线。'],
+  },
+  brakes: {
+    question: ['Under hard braking, one wheel is about to lock. What does ABS do first at that wheel?', '紧急制动时，一个车轮即将抱死。ABS 会先对这个车轮采取什么措施？'],
+    options: [
+      ['Raise brake pressure sharply', '迅速提高制动压力'],
+      ['Keep full pressure until the car stops', '保持最大制动压力直到停车'],
+      ['Briefly reduce brake pressure', '短暂降低制动压力'],
+    ],
+    correct: 2,
+    hint: ['The goal is to let the wheel keep rolling so the tyre can still steer.', '目标是让车轮继续滚动，使轮胎仍能响应转向。'],
+    explanation: ['ABS eases pressure so the wheel can recover speed, then reapplies pressure as grip allows.', 'ABS 先降低制动压力，让车轮恢复转速，再根据抓地情况重新加压。'],
+  },
+  steering: {
+    question: ['In a tight left turn, which front wheel should point farther to the left?', '向左急转弯时，哪个前轮应该向左偏转得更多？'],
+    options: [
+      ['The right front wheel', '右前轮'],
+      ['The left front wheel', '左前轮'],
+      ['Both should turn through the same angle', '两个前轮的偏转角度应该相同'],
+    ],
+    correct: 1,
+    hint: ['The wheel tracing the smaller circle needs the larger steering angle.', '沿较小圆弧行驶的车轮需要更大的转向角。'],
+    explanation: ['The left wheel is closer to the centre of the turn, so it needs to point more sharply into the bend.', '左轮更靠近转弯圆心，因此需要向弯内多偏转一些。'],
+  },
+  suspension: {
+    question: ['The car sits at its usual height but keeps bouncing after a single bump. What best explains this?', '车身静止时高度正常，但经过一次颠簸后还会上下弹跳好几次。最可能是什么原因？'],
+    options: [
+      ['The dampers offer too little resistance', '减振器的阻尼太小'],
+      ['The dampers resist movement too strongly', '减振器的阻尼太大'],
+      ['The springs can no longer support the car', '弹簧已经无法支撑车身'],
+    ],
+    correct: 0,
+    hint: ['The car still sits level. Focus on what slows the spring as it rebounds.', '车身高度依然正常。想想什么能减缓弹簧回弹。'],
+    explanation: ['The springs still support the car. Weak dampers let the springs bounce several times before the body settles.', '弹簧仍能支撑车身。阻尼不足时，弹簧会反复伸缩几次，车身才会稳定下来。'],
+  },
+  grip: {
+    question: ['A tyre is already using nearly all its grip to turn. Why can adding hard braking make it slide?', '轮胎转弯时已经用掉了几乎全部抓地力。为什么再猛踩刹车就可能打滑？'],
+    options: [
+      ['Braking always increases cornering grip', '制动总能增加转弯时的抓地力'],
+      ['Turning and braking have separate limits', '转弯和制动的抓地力上限互不影响'],
+      ['The combined demand exceeds the available grip', '两者合起来所需的抓地力超过了上限'],
+    ],
+    correct: 2,
+    hint: ['Look at the friction circle. Both forces move the same dot.', '看看摩擦圆。两种力都会改变同一个点的位置。'],
+    explanation: ['Turning and braking share one grip limit. Near the edge of the circle, very little grip is left for braking.', '转弯和制动共用有限的抓地力。越接近摩擦圆边缘，留给制动的余量就越小。'],
+  },
+  cooling: {
+    question: ['The engine overheats, but the radiator stays cool. Which fault could keep hot coolant from reaching it?', '发动机过热，散热器却还是凉的。哪种故障可能让高温冷却液无法流到散热器？'],
+    options: [
+      ['The radiator fan runs constantly', '散热风扇一直运转'],
+      ['The thermostat is stuck closed', '节温器卡在关闭位置'],
+      ['The thermostat is stuck wide open', '节温器卡在全开位置'],
+    ],
+    correct: 1,
+    hint: ['Which valve normally opens as the engine warms up?', '发动机升温后，哪个阀门通常会打开？'],
+    explanation: ['A closed thermostat blocks the path to the radiator. Heat builds up in the engine instead of escaping through the radiator.', '节温器关闭时，通往散热器的通道被堵住，热量积聚在发动机内，无法通过散热器散出去。'],
+  },
+  aero: {
+    question: ['A car needs 2 kW to overcome air resistance at 50 km/h. About how much does it need at 100 km/h in the same conditions?', '一辆车以 50 公里/小时行驶时，需要 2 千瓦的功率来克服空气阻力。条件不变，车速升到 100 公里/小时时大约需要多少？'],
+    options: [
+      ['4 kW', '4 千瓦'],
+      ['8 kW', '8 千瓦'],
+      ['16 kW', '16 千瓦'],
+    ],
+    correct: 2,
+    hint: ['Doubling speed quadruples the force. Power also depends on how far the car travels each second.', '车速翻倍，阻力变为原来的四倍。功率还取决于每秒行驶的距离。'],
+    explanation: ['Four times the force at twice the speed takes eight times the power: 2 × 8 = 16 kW.', '阻力变为四倍，速度变为两倍，所需功率就变为八倍：2 × 8 = 16 千瓦。'],
+  },
+  electronics: {
+    question: ['A fault code flags an erratic wheel speed signal. What can you conclude from the code alone?', '故障码提示轮速信号不稳定。仅凭这个故障码能确定什么？'],
+    options: [
+      ['The computer detected an abnormal signal', '电脑检测到了异常信号'],
+      ['The sensor itself has failed', '传感器本身已经损坏'],
+      ['The sensor wire has broken', '传感器的导线已经断开'],
+    ],
+    correct: 0,
+    hint: ['Could two different faults produce the same reading?', '两种不同的故障有没有可能造成同样的读数？'],
+    explanation: ['A faulty sensor and a loose connection can both disrupt the signal. The code points to what to investigate, not which part to replace.', '传感器故障和接触不良都可能干扰信号。故障码提示了排查方向，但不能直接确定要换哪个零件。'],
+  },
+  addons: {
+    question: ['Why can even an empty roof box increase fuel use at motorway speed?', '为什么即使车顶行李箱是空的，高速行驶时油耗也可能增加？'],
+    options: [
+      ['The box reduces air resistance', '行李箱降低了空气阻力'],
+      ['The car has to push more air aside', '汽车需要推开更多空气'],
+      ['The box increases rolling resistance but leaves drag unchanged', '行李箱增加了滚动阻力，但不影响空气阻力'],
+    ],
+    correct: 1,
+    hint: ['Picture the car from the front with the box fitted. How has its outline changed?', '从正面看，装上车顶行李箱后，汽车的轮廓有什么变化？'],
+    explanation: ['Even an empty box adds drag. Maintaining the same speed takes more power, especially on the motorway.', '即使是空箱也会增加空气阻力。维持相同车速需要更大功率，高速行驶时尤其明显。'],
+  },
+  ev: {
+    question: ['Both cars deliver the same energy to the wheels. Why does the electric car draw less stored energy in this model?', '两辆车传到车轮的能量相同。为什么模型中的电动车消耗的储存能量更少？'],
+    options: [
+      ['A smaller share of its energy becomes waste heat', '转化为废热的能量占比更小'],
+      ['Its motor creates extra energy', '电动机能产生额外的能量'],
+      ['Its battery stores more energy to begin with', '电池一开始储存的能量更多'],
+    ],
+    correct: 0,
+    hint: ['Compare how much of each unit of stored energy reaches the wheels.', '比较一下，每消耗一单位储存的能量，有多少能传到车轮？'],
+    explanation: ['The electric powertrain converts a larger share of its input into motion, so it needs less input for the same output.', '电驱系统能把更大比例的输入能量转化为动能，因此输出相同时所需的输入更少。'],
+  },
+};

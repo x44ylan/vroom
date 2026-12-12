@@ -2,8 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { loadCar, createStage } from '../three/heroCar.js';
-import { buildAddons, RIDE_DROP } from '../three/addons.js';
-import { ADDONS, ADDON_GROUPS, ADDON_BY_ID, BASE_CD, BASE_CLEARANCE } from '../data/addons.js';
+import { attachBody, buildAddons, RIDE_DROP } from '../three/addons.js';
+import { ADDONS, ADDON_GROUPS, ADDON_BY_ID, ADDON_BY_ID_ZH, BASE_CD, BASE_CLEARANCE, readGarage, saveGarage } from '../data/addons.js';
+import { useLanguage } from '../lib/language.jsx';
 import { Check, RotateCcw } from 'lucide-react';
 
 const view = (p, t) => ({ position: new THREE.Vector3(...p), target: new THREE.Vector3(...t) });
@@ -29,11 +30,14 @@ const easeBack = t => 1 + 2.4 * Math.pow(t - 1, 3) + 1.4 * Math.pow(t - 1, 2);
 const signed = (n, digits = 0) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(n).toFixed(digits)}`;
 
 export default function AddonGarage() {
+  const { zh, t } = useLanguage();
+  const byId = zh ? ADDON_BY_ID_ZH : ADDON_BY_ID;
+  const groupNames = { Aero: t('Aero', '空气动力学'), 'Stance and looks': t('Stance and looks', '车身姿态与外观'), Practical: t('Practical', '实用配件') };
   const mountRef = useRef(null);
   const sceneApi = useRef(null);
   const reduceMotion = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches).current;
-  const [fitted, setFitted] = useState(() => new Set());
-  const [focus, setFocus] = useState(null);
+  const [fitted, setFitted] = useState(() => new Set(readGarage()));
+  const [focus, setFocus] = useState(() => [...fitted].at(-1) ?? null);
   const [note, setNote] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | failed
 
@@ -107,13 +111,7 @@ export default function AddonGarage() {
       if (disposed) return;
       car = res.car;
       glass = res.mats.glass;
-      // Split the body from the wheels so lowering springs can drop the body while the tyres stay on the floor.
-      car.updateMatrixWorld(true);
-      sprung = new THREE.Group();
-      car.add(sprung);
-      const sceneRoot = res.wheels[0]?.parent;
-      if (sceneRoot) for (const child of [...sceneRoot.children]) if (!res.wheels.includes(child)) sprung.attach(child);
-      sprung.add(addons.root);
+      sprung = attachBody(car, res.wheels, addons.root);
       scene.add(car);
       for (const a of ADDONS) apply(a.id, pending.has(a.id), false);
       setStatus('ready');
@@ -207,51 +205,60 @@ export default function AddonGarage() {
 
   const toggle = id => {
     const next = new Set(fitted);
-    let message = null;
+    let conflict = null;
     if (next.has(id)) next.delete(id);
     else {
       next.add(id);
       // Two parts that need the same space: fitting one takes the other off, and we say why.
-      for (const [other, why] of Object.entries(ADDON_BY_ID[id].conflicts || {})) {
-        if (next.delete(other)) message = `${ADDON_BY_ID[other].name} removed. ${why}`;
+      for (const other of Object.keys(ADDON_BY_ID[id].conflicts || {})) {
+        if (next.delete(other)) conflict = { id, other };
       }
     }
+    saveGarage(next);
     setFitted(next);
-    setNote(message);
+    setNote(conflict);
     setFocus(id);
     sceneApi.current?.look(next.has(id) ? id : 'overview');
   };
-  const reset = () => { setFitted(new Set()); setNote(null); setFocus(null); sceneApi.current?.look('overview'); };
+  const reset = () => { saveGarage([]); setFitted(new Set()); setNote(null); setFocus(null); sceneApi.current?.look('overview'); };
 
-  const list = [...fitted].map(id => ADDON_BY_ID[id]);
+  const list = [...fitted].map(id => byId[id]);
+  const modelLabel = t(
+    `Lexus IS300 with ${list.length ? list.map(a => a.name.toLowerCase()).join(', ') : 'no add-ons'} fitted`,
+    `雷克萨斯 IS300，${list.length ? `已安装${list.map(a => a.name).join('、')}` : '未加装配件'}`,
+  );
   const weight = list.reduce((n, a) => n + a.weight, 0);
   const cd = BASE_CD + list.reduce((n, a) => n + a.cd, 0);
   const drag = Math.round((cd / BASE_CD - 1) * 100);
   const clearance = Math.min(BASE_CLEARANCE, ...list.map(a => a.lowest ?? BASE_CLEARANCE)) + list.reduce((n, a) => n + (a.ride || 0), 0);
-  const shown = focus && ADDON_BY_ID[focus];
+  const shown = focus && byId[focus];
+  const kg = t('kg', '千克');
 
   return (
-    <section className="garage" aria-label="Add-on garage">
+    <section className="garage" aria-label={t('Add-on garage', '改装车库')}>
       <div className="chassis-stage garage-stage">
         {status === 'failed'
-          ? <div className="viewer-fallback" role="status"><h3>3D view unavailable</h3><p>Your browser could not start the 3D model. You can still read about every add-on below.</p></div>
-          : <div ref={mountRef} className="viewer-canvas" role="img" aria-label={`Lexus IS300 with ${list.length ? list.map(a => a.name.toLowerCase()).join(', ') : 'no add-ons'} fitted`} />}
+          ? <div className="viewer-fallback" role="status">
+            <h3>{t('3D view unavailable', '3D 视图不可用')}</h3>
+            <p>{t('Your browser could not start the 3D model. You can still read about every add-on below.', '浏览器无法加载 3D 模型。你仍可在下方查看各配件的介绍。')}</p>
+          </div>
+          : <div ref={mountRef} className="viewer-canvas" role="img" aria-label={modelLabel} />}
         <dl className="garage-stats" aria-live="polite">
-          <div><dt>Added weight</dt><dd>{weight ? `+${weight} kg` : '0 kg'}</dd></div>
-          <div><dt>Air resistance</dt><dd>{drag ? `${signed(drag)}%` : 'Stock'}</dd></div>
-          <div><dt>Ground clearance</dt><dd>{clearance} mm</dd></div>
+          <div><dt>{t('Added weight', '增加重量')}</dt><dd>{weight ? `+${weight}` : '0'} {kg}</dd></div>
+          <div><dt>{t('Air resistance', '空气阻力')}</dt><dd>{drag ? `${signed(drag)}%` : t('Stock', '与原厂相同')}</dd></div>
+          <div><dt>{t('Ground clearance', '离地间隙')}</dt><dd>{clearance} {t('mm', '毫米')}</dd></div>
         </dl>
-        {status !== 'failed' && <span className="viewer-caption">Tap a fitted part to read about it</span>}
+        {status !== 'failed' && <span className="viewer-caption">{t('Tap a fitted part to read about it', '点按已安装的配件查看介绍')}</span>}
       </div>
 
       <div className="garage-picker">
-        {ADDON_GROUPS.map(group => <div className="garage-group" key={group} role="group" aria-label={group}>
-          <h3>{group}</h3>
+        {ADDON_GROUPS.map(group => <div className="garage-group" key={group} role="group" aria-label={groupNames[group]}>
+          <h3>{groupNames[group]}</h3>
           <div className="garage-options">
             {ADDONS.filter(a => a.group === group).map(a => (
               <button key={a.id} type="button" className="addon-toggle" aria-pressed={fitted.has(a.id)} onClick={() => toggle(a.id)}>
                 <span className="addon-check" aria-hidden="true"><Check size={14} strokeWidth={3} /></span>
-                <span className="addon-name">{a.name}</span>
+                <span className="addon-name">{byId[a.id].name}</span>
               </button>
             ))}
           </div>
@@ -259,19 +266,19 @@ export default function AddonGarage() {
       </div>
 
       <div className="part-detail garage-detail" aria-live="polite" aria-atomic="true">
-        {note && <p className="garage-note" role="status">{note}</p>}
+        {note && <p className="garage-note" role="status">{t(`${byId[note.other].name} removed. `, `已拆下${byId[note.other].name}。`)}{byId[note.id].conflicts[note.other]}</p>}
         {shown ? <>
           <div className="part-detail-heading">
             <h3>{shown.name}</h3>
-            <span className="part-detail-tag">{fitted.has(shown.id) ? 'Fitted' : 'Not fitted'}{shown.weight ? ` · ${shown.weight} kg` : ''}{shown.cd ? ` · drag ${signed(shown.cd, 3)}` : ''}</span>
+            <span className="part-detail-tag">{fitted.has(shown.id) ? t('Fitted', '已安装') : t('Not fitted', '未安装')}{shown.weight ? ` · ${shown.weight} ${kg}` : ''}{shown.cd ? ` · ${t('drag', '风阻系数')} ${signed(shown.cd, 3)}` : ''}</span>
           </div>
           <p>{shown.what}</p>
-          <p className="garage-catch"><strong>The catch</strong>{shown.catch}</p>
+          <p className="garage-catch"><strong>{t('The catch', '缺点')}</strong>{shown.catch}</p>
         </> : <>
-          <div className="part-detail-heading"><h3>Stock car</h3></div>
-          <p>Choose an add-on to fit it. Each one helps with something and costs something else, and the numbers on the car show the trade.</p>
+          <div className="part-detail-heading"><h3>{t('Stock car', '原厂车')}</h3></div>
+          <p>{t('Choose an add-on to fit it. Each one helps with something and costs something else, and the numbers on the car show the trade.', '选择配件即可安装。每种配件各有利弊，观察车旁的数值，看看加装后有哪些变化。')}</p>
         </>}
-        {fitted.size > 0 && <button type="button" className="garage-reset" onClick={reset}><RotateCcw size={14} aria-hidden="true" />Back to stock</button>}
+        {fitted.size > 0 && <button type="button" className="garage-reset" onClick={reset}><RotateCcw size={14} aria-hidden="true" />{t('Back to stock', '恢复原厂')}</button>}
       </div>
     </section>
   );

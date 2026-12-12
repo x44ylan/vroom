@@ -1,0 +1,50 @@
+.lesson-checkpoint {
+  margin-top: 16px;
+  padding: clamp(16px, 4vw, 24px);
+  background: var(--surface-1);
+  border-radius: var(--radius-lg);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.checkpoint-top, .checkpoint-top span, .checkpoint-retry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.checkpoint-top { justify-content: space-between; flex-wrap: wrap; }
+.checkpoint-top span, .checkpoint-retry { color: var(--muted); }
+.checkpoint-question { margin: 8px 0 16px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; line-height: 1.5; }
+.checkpoint-options { display: grid; gap: 6px; }
+
+.checkpoint-options button {
+  display: grid;
+  grid-template-columns: 20px 1fr 18px;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 10px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  text-align: left;
+  font-size: 15px;
+  line-height: 1.45;
+  transition: background-color 150ms ease;
+}
+
+.checkpoint-letter { font: 13px var(--font-mono); text-align: center; color: var(--muted); }
+.checkpoint-options [aria-disabled='true'] { cursor: default; color: var(--muted); }
+.checkpoint-options [aria-pressed='true'] { border: 1px dashed var(--muted); }
+.checkpoint-options [aria-pressed='true'][aria-disabled='true'] { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
+.checkpoint-options [aria-pressed='true'] .checkpoint-letter { color: inherit; }
+.checkpoint-feedback p { margin-top: 14px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.checkpoint-feedback strong { font-weight: 600; color: var(--text); }
+.checkpoint-retry { min-height: 44px; margin: 4px 0 -10px; }
+
+@media (hover: hover) {
+  .checkpoint-options button[aria-disabled='false']:hover { background: var(--surface-3); }
+  .checkpoint-retry:hover { color: var(--text); }
+}

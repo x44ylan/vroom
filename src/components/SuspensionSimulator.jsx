@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { useLanguage } from '../lib/language.jsx';
 import { ArrowDownUp, Shield } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Stage, SideWheel, Callout } from './diagram/kit.jsx';
@@ -6,6 +7,7 @@ import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 
 export default function SuspensionSimulator() {
+  const { zh, t } = useLanguage();
   const [springStiffness, setSpringStiffness] = useState(60);
   const [damperRate, setDamperRate] = useState(55);
   const [roadBumpType, setRoadBumpType] = useState('pothole');
@@ -77,15 +79,19 @@ export default function SuspensionSimulator() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <CardTitle>Try a bump in the road</CardTitle>
-              <Badge variant="info" className="hidden sm:inline-flex">Double-Wishbone Geometry</Badge>
+              <CardTitle>{t('Try a bump in the road', '试试驶过颠簸路面')}</CardTitle>
+              <Badge variant="info" className="hidden sm:inline-flex">{t('Double-Wishbone Geometry', '双叉臂悬架结构')}</Badge>
             </div>
-            <CardDescription>Move the wheel over a bump, then change the spring and damper settings.</CardDescription>
+            <CardDescription>{t('Move the wheel over a bump, then change the spring and damper settings.', '让车轮驶过起伏路面，再调节弹簧刚度和减振器阻尼。')}</CardDescription>
           </div>
         </div>
 
-        <div className="action-chips" role="group" aria-label="Drive over">
-          {['pothole', 'speedbump', 'washboard'].map((type) => (
+        <div className="action-chips" role="group" aria-label={t('Drive over', '选择要驶过的路面')}>
+          {[
+            ['pothole', t('pothole', '坑洼')],
+            ['speedbump', t('Speed bump', '减速带')],
+            ['washboard', t('washboard', '搓板路')],
+          ].map(([type, label]) => (
             <Button
               key={type}
               size="sm"
@@ -93,7 +99,7 @@ export default function SuspensionSimulator() {
               onClick={() => triggerBump(type)}
               className="action-chip capitalize"
             >
-              {type === 'speedbump' ? 'Speed bump' : type}
+              {label}
             </Button>
           ))}
         </div>
@@ -102,7 +108,7 @@ export default function SuspensionSimulator() {
       <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
         <div className="lg:col-span-7 flex flex-col items-center">
           <div className="diagram-frame relative w-full aspect-[25/16]">
-            <Stage viewBox="0 0 500 320" label="Quarter-car suspension: body, spring, damper and wheel">
+            <Stage viewBox="0 0 500 320" label={t('Quarter-car suspension: body, spring, damper and wheel', '四分之一车辆悬架模型：车身、弹簧、减振器和车轮')}>
               {/* Road */}
               <path d={`${roadPath} V320 H0 Z`} fill="#2b2b2b" />
               <path d={roadPath} fill="none" stroke="#555555" strokeWidth="3" />
@@ -110,7 +116,7 @@ export default function SuspensionSimulator() {
               <g transform={`translate(0 ${bodyY - 70})`}>
                 <rect x="80" y="40" width="240" height="66" rx="14" fill="url(#k-blue)" stroke="#202020" />
                 <rect x="80" y="40" width="240" height="18" rx="9" fill="#ffffff" opacity=".12" />
-                <text x="200" y="80" fill="#2f2f2f" fontSize="13" fontWeight="700" textAnchor="middle">CAR BODY</text>
+                <text x="200" y="80" fill="#2f2f2f" fontSize="13" fontWeight="700" textAnchor="middle">{t('CAR BODY', '车身')}</text>
               </g>
               {/* Upper and lower arms to the wheel */}
               <line x1="96" y1={bodyY + 50} x2="182" y2={wheelY - 24} stroke="#787878" strokeWidth="7" strokeLinecap="round" />
@@ -121,32 +127,32 @@ export default function SuspensionSimulator() {
               <rect x="252" y={springTop} width="8" height={Math.max(10, springBottom - springTop - 40)} fill="url(#k-steel-h)" />
               <rect x="244" y={springBottom - 60} width="24" height="60" rx="5" fill="#444444" stroke="#202020" />
               <line x1="256" y1={springBottom} x2="220" y2={wheelY} stroke="#787878" strokeWidth="5" />
-              <Callout x={222} y={(springTop + springBottom) / 2} tx={130} ty={160} anchor="end" color="#d6d6d6">Spring</Callout>
-              <Callout x={268} y={springBottom - 30} tx={300} ty={238} color="#d5d5d5">Damper</Callout>
+              <Callout x={222} y={(springTop + springBottom) / 2} tx={130} ty={160} anchor="end" color="#d6d6d6">{t('Spring', '弹簧')}</Callout>
+              <Callout x={268} y={springBottom - 30} tx={300} ty={238} color="#d5d5d5">{t('Damper', '减振器')}</Callout>
               <SideWheel cx={200} cy={wheelY} r={36} spin={frame * 4} />
               {/* Live trace of body movement */}
               <rect x="362" y="96" width="128" height="108" rx="10" fill="#212121" stroke="#474747" />
               <line x1="370" y1="150" x2="484" y2="150" stroke="#474747" />
               <path className="body-trace" d={tracePath} fill="none" stroke="#c9c9c9" strokeWidth="2" />
-              <text x="370" y="114" fill="#a5a5a5" fontSize="10">Body movement</text>
+              <text x="370" y="114" fill="#a5a5a5" fontSize="10">{t('Body movement', '车身起伏')}</text>
             </Stage>
 
             <div className="absolute diagram-footer">
               <span className="text-slate-300 font-medium truncate">
-                Damping: {isUnderdamped ? 'Too little: more bouncing' : isHarsh ? 'Firm' : 'Moderate'}
+                {t('Damping: ', '阻尼：')}{isUnderdamped ? t('Too little: more bouncing', '不足，车身反复弹跳') : isHarsh ? t('Firm', '偏硬') : t('Moderate', '适中')}
               </span>
-              <span className="font-mono text-cyan-400 font-bold shrink-0">{isBumping ? 'Hitting the bump' : 'Press a road button'}</span>
+              <span className="font-mono text-cyan-400 font-bold shrink-0">{isBumping ? t('Hitting the bump', '正在驶过颠簸路段') : t('Press a road button', '点击按钮选择路面')}</span>
             </div>
           </div>
 
           <div className="w-full mt-4 grid grid-cols-2 gap-4">
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
               <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-slate-400">Spring stiffness:</span>
+                <span className="text-slate-400">{t('Spring stiffness:', '弹簧刚度：')}</span>
                 <span className="text-amber-400 font-mono font-bold">{springStiffness} N/mm</span>
               </div>
               <input
-                type="range" aria-label="Spring rate"
+                type="range" aria-label={t('Spring rate', '弹簧刚度')}
                 min="20"
                 max="100"
                 value={springStiffness}
@@ -157,11 +163,11 @@ export default function SuspensionSimulator() {
 
             <div className="p-3 rounded-xl bg-slate-950/60 border border-slate-800">
               <div className="flex justify-between text-xs mb-1.5">
-                <span className="text-slate-400">Damping:</span>
+                <span className="text-slate-400">{t('Damping:', '阻尼：')}</span>
                 <span className="text-cyan-400 font-mono font-bold">{damperRate}%</span>
               </div>
               <input
-                type="range" aria-label="Damper rebound"
+                type="range" aria-label={t('Damper rebound', '减振器回弹阻尼')}
                 min="10"
                 max="90"
                 value={damperRate}
@@ -175,13 +181,13 @@ export default function SuspensionSimulator() {
         <div className="lg:col-span-5 space-y-4">
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-cyan-400">
-              The spring and damper have different jobs
+              {t('The spring and damper have different jobs', '弹簧和减振器各有什么作用？')}
             </h4>
             <p className="text-xs text-slate-300 leading-relaxed">
-              The spring compresses when the wheel rises over a bump and then pushes back. On its own, it would keep bouncing. The damper resists that movement and helps it settle.
+              {t('The spring compresses when the wheel rises over a bump and then pushes back. On its own, it would keep bouncing. The damper resists that movement and helps it settle.', '车轮驶过凸起时会向上移动，弹簧随之压缩，然后回弹。如果只有弹簧，车身就会反复弹跳。减振器为这种运动提供阻力，让车身更快恢复平稳。')}
             </p>
             <p className="text-xs text-slate-300 leading-relaxed">
-              The suspension arms guide the wheel as it moves. On this car, two arms form a double-wishbone arrangement. They also control how the wheel tilts as the suspension moves.
+              {t('The suspension arms guide the wheel as it moves. On this car, two arms form a double-wishbone arrangement. They also control how the wheel tilts as the suspension moves.', '悬架摆臂引导车轮沿一定的轨迹运动。图中的上下两根摆臂构成双叉臂悬架，还能控制车轮在悬架伸缩时的倾斜角度。')}
             </p>
           </div>
         </div>

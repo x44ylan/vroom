@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useLanguage } from '../lib/language.jsx';
 import { Compass, Sparkles } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Stage, Callout } from './diagram/kit.jsx';
@@ -6,6 +7,7 @@ import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 
 export default function SteeringSimulator() {
+  const { zh, t } = useLanguage();
   const [steeringAngle, setSteeringAngle] = useState(20);
 
   const absAngle = Math.abs(steeringAngle);
@@ -32,10 +34,10 @@ export default function SteeringSimulator() {
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <CardTitle>Turn the front wheels</CardTitle>
-              <Badge variant="secondary" className="hidden sm:inline-flex">Kinematics</Badge>
+              <CardTitle>{t('Turn the front wheels', '试着让前轮转向')}</CardTitle>
+              <Badge variant="secondary" className="hidden sm:inline-flex">{t('Kinematics', '运动学')}</Badge>
             </div>
-            <CardDescription>Compare the inside and outside wheel angles as you steer.</CardDescription>
+            <CardDescription>{t('Compare the inside and outside wheel angles as you steer.', '转向时，比较弯道内侧和外侧前轮的转角。')}</CardDescription>
           </div>
         </div>
 
@@ -45,19 +47,19 @@ export default function SteeringSimulator() {
           onClick={() => setSteeringAngle(0)}
           className="action-chip"
         >
-          Centre steering
+          {t('Centre steering', '回正方向')}
         </Button>
       </CardHeader>
 
       <CardContent className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-center">
         <div className="lg:col-span-7 flex flex-col items-center">
           <div className="diagram-frame relative w-full aspect-[25/17]">
-            <Stage viewBox="0 0 500 340" label={`Front wheels seen from above, steered ${steeringAngle} degrees`}>
+            <Stage viewBox="0 0 500 340" label={zh ? `前轮俯视图，转向角为 ${steeringAngle} 度` : `Front wheels seen from above, steered ${steeringAngle} degrees`}>
               <clipPath id="steer-clip"><rect width="500" height="340" /></clipPath>
               {/* Car outline from above */}
               <path d="M128 340 L134 70 Q140 24 250 20 Q360 24 366 70 L372 340 Z" fill="#272727" stroke="#474747" strokeWidth="2" />
               <line x1="128" y1={frontY + wheelbase} x2="372" y2={frontY + wheelbase} stroke="#474747" strokeWidth="2" strokeDasharray="4 6" />
-              <text x="250" y={frontY + wheelbase + 18} fill="#777777" fontSize="11" textAnchor="middle">rear axle: both lines meet here</text>
+              <text x="250" y={frontY + wheelbase + 18} fill="#777777" fontSize="11" textAnchor="middle">{t('rear axle: both lines meet here', '两条线相交于后轴延长线上')}</text>
               {/* Lines from each front wheel to the shared turning point */}
               {showCentre && (
                 <g stroke="#c9c9c9" strokeWidth="1.5" strokeDasharray="5 6" opacity=".75" clipPath="url(#steer-clip)">
@@ -85,27 +87,27 @@ export default function SteeringSimulator() {
                   <line x1={-side * 17} y1="0" x2={-side * 34} y2="30" stroke="#a0a0a0" strokeWidth="5" strokeLinecap="round" />
                 </g>
               ))}
-              <Callout x={cx - half} y={frontY - 48} tx={60} ty={22} color={steeringAngle < 0 ? '#d6d6d6' : '#d5d5d5'}>Left {Math.round(Math.abs(leftWheelVisual))}°</Callout>
-              <Callout x={cx + half} y={frontY - 48} tx={440} ty={22} anchor="end" color={steeringAngle > 0 ? '#d6d6d6' : '#d5d5d5'}>Right {Math.round(Math.abs(rightWheelVisual))}°</Callout>
+              <Callout x={cx - half} y={frontY - 48} tx={60} ty={22} color={steeringAngle < 0 ? '#d6d6d6' : '#d5d5d5'}>{t('Left', '左轮')} {Math.round(Math.abs(leftWheelVisual))}°</Callout>
+              <Callout x={cx + half} y={frontY - 48} tx={440} ty={22} anchor="end" color={steeringAngle > 0 ? '#d6d6d6' : '#d5d5d5'}>{t('Right', '右轮')} {Math.round(Math.abs(rightWheelVisual))}°</Callout>
             </Stage>
 
             <div className="absolute diagram-footer">
               <span className="text-slate-300 font-medium truncate">
                 {steeringAngle === 0
-                  ? 'Steering centered'
-                  : `Inside wheel: ${Math.round(insideWheelAngle)}° | Outside wheel: ${Math.round(outsideWheelAngle)}°`}
+                  ? t('Steering centered', '方向已回正')
+                  : `${t('Inside wheel: ', '内侧轮：')}${Math.round(insideWheelAngle)}° | ${t('Outside wheel: ', '外侧轮：')}${Math.round(outsideWheelAngle)}°`}
               </span>
-              <span className="font-mono text-teal-400 font-bold shrink-0">Inside wheel turns more</span>
+              <span className="font-mono text-teal-400 font-bold shrink-0">{t('Inside wheel turns more', '内侧轮转角更大')}</span>
             </div>
           </div>
 
           <div className="w-full mt-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
             <div className="flex justify-between text-xs mb-2">
-              <span className="text-slate-400">Steering rack angle:</span>
+              <span className="text-slate-400">{t('Steering rack angle:', '转向齿条角度：')}</span>
               <span className="text-teal-400 font-mono font-bold">{steeringAngle}°</span>
             </div>
             <input
-              type="range" aria-label="Steering angle"
+              type="range" aria-label={t('Steering angle', '转向角')}
               min="-35"
               max="35"
               step="1"
@@ -120,10 +122,10 @@ export default function SteeringSimulator() {
           <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800 space-y-3">
             <h4 className="text-xs font-bold uppercase tracking-wider text-teal-400 flex items-center gap-1.5">
               <Sparkles className="w-3.5 h-3.5" />
-              Why the inside wheel turns more
+              {t('Why the inside wheel turns more', '为什么内侧轮的转角更大？')}
             </h4>
             <p className="text-xs text-slate-300 leading-relaxed">
-              Imagine two people walking around a bend side by side. The person on the inside follows a tighter curve. The inside front wheel does the same, so the steering linkage turns it more sharply. This arrangement is called Ackermann geometry.
+              {t('Imagine two people walking around a bend side by side. The person on the inside follows a tighter curve. The inside front wheel does the same, so the steering linkage turns it more sharply. This arrangement is called Ackermann geometry.', '想象两个人并排走过弯道，走在内侧的人拐的弯更急。内侧前轮也是如此，所以转向连杆会让它的转角比外侧前轮更大。这种设计叫作阿克曼转向几何。')}
             </p>
           </div>
         </div>
