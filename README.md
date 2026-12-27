@@ -17,84 +17,73 @@ How a car really works, explained with interactive models of a Lexus IS300. Fift
 ## Learning in English or Chinese
 
 - Use **中文 / EN** in the header to change the course language without resetting the current model. The glossary has its own English, Simplified Chinese and bilingual modes.
-- Select an underlined word or open **Terminology**. Search the 41 terms in English, Chinese or Pinyin, with or without tones (for example `torque`, `扭矩`, `niǔjǔ` or `niuju`).
-- A dot marks a lesson you have opened. A check marks a correct checkpoint answer or a finished final quiz. Retake a checkpoint to practise. **Reset progress** clears course progress, not your language settings or car.
+- Select an underlined word or open **Terminology**. Search the 51 terms in English, Chinese or Pinyin, with or without tones (for example `torque`, `扭矩`, `niǔjǔ` or `niuju`). Common alternatives such as `transmission` and `gearbox` open the same entry.
+- A dot marks a lesson you have opened. A check marks a correct checkpoint answer or a quiz score of at least 4/5. The progress bar counts checks. **Continue** resumes the last lesson if unfinished, then looks for the next unfinished lesson in course order.
+- The guides respond to the model controls. Practise freely and try the checkpoint whenever you are ready. Reopening a lesson restarts its exercise. The quiz saves your answers, current question and results. Retaking a checkpoint or quiz preserves earned checks. **Reset progress** clears progress and quiz answers while keeping language settings and your car.
 - Fit accessories in `/#addons` and return home to see your build. **Back to stock** clears the fitted parts. Progress, preferences and selections are stored locally in this browser, not synced to a server.
 - Lessons load on demand. The 3D views need WebGL; the text, glossary, component explanations and other lessons remain usable without it.
 
-## Comprehensive Interactive Modules
+## The 15 lessons
 
 1. **3D Powertrain & Chassis Explorer (`ChassisViewer3D`)**
    - WebGL / Three.js 3D assembly model.
    - Interactive 360° orbit rotation, exploded view assembly disassembly, camera angle presets (Perspective, Top-down, Side profile).
-   - Component inspections: Engine block, bell housing transmission, driveshaft, hypoid rear differential, disc brakes, suspension knuckles, and exhaust routing.
+   - Follow the engine, transmission, driveshaft, differential and rear wheels in order. Inspect the brakes, suspension, exhaust and body rails. Hide the body or separate parts in exploded view.
 
 2. **4-Stroke Internal Combustion Engine Simulator (`EngineSimulator`)**
-   - Thermodynamic Otto cycle sequence with interactive piston kinematics:
-     - **Intake Stroke (0° - 180°):** Downward piston sweep, intake valve depression, stoichiometric fuel-air charge induction.
-     - **Compression Stroke (180° - 360°):** Sealed chamber adiabatic compression to ~10:1 ratio.
-     - **Power / Combustion Stroke (360° - 540°):** High-voltage spark ignition, 2,000°C flame expansion, 60+ bar pressure driving positive work.
-     - **Exhaust Stroke (540° - 720°):** Upward piston travel sweeping spent combustion gases through the exhaust manifold.
-   - Interactive RPM slider (600 to 6,500 RPM) with real-time kinematic calculations.
+   - Pause and compare intake, compression, power and exhaust over two crankshaft revolutions.
+   - The slow-motion animation and `AudioEngineSynth` share an RPM setting (600 to 6,500). Compare the firing rates of an inline-four, inline-six and V8.
 
-3. **Acoustic Engine Harmonic Synthesizer (`AudioEngineSynth`)**
-   - Web Audio API real-time synthesizer calculating cylinder firing pulses per crankshaft revolution:
-     - **Inline-4 (I4):** 2 firings/rev
-     - **V6 (60°):** 3 firings/rev
-     - **Crossplane V8 (90°):** 4 firings/rev producing iconic low-frequency exhaust rumble.
+3. **Turbocharging (`TurbochargerSimulator`)**
+   - Try a hypothetical turbo installation on the naturally aspirated IS300. Change engine speed and toggle the wastegate and intercooler to compare boost and intake temperature.
 
-4. **Turbocharger & Forced Induction Physics (`TurbochargerSimulator`)**
-   - Explains how waste exhaust gas enthalpy drives a radial turbine spinning up to 180,000+ RPM.
-   - Adiabatic compression temperature rises ($PV = nRT$) and charge-air intercooler heat rejection.
-   - Boost pressure telemetry (PSI & Bar), volumetric efficiency (VE), and wastegate boost regulation.
-
-5. **Transmission & Gear Leverage Simulator (`TransmissionSimulator`)**
+4. **Transmission & Gear Leverage Simulator (`TransmissionSimulator`)**
    - Torque multiplication dynamics ($Power = \tau \times \omega$).
    - 5-speed manual gear selector with real-time pinion/driven gear pitch diameter animations.
    - Live calculations for driveshaft RPM, final drive differential reduction, road speed (km/h), and wheel torque (Nm).
    - Overdrive ratio explanation (how gear ratios $< 1.0$ drop highway engine RPM to conserve fuel).
 
-6. **The Open Differential Simulator (`DifferentialSimulator`)**
+5. **Wheel speeds in a turn (`DifferentialSimulator`)**
    - The cornering radius paradox: why outer wheels must spin faster than inner wheels in a turn.
    - Epicyclic spider gear cutaway diagram with left/straight/right steering modes and formula verification ($(RPM_{left} + RPM_{right}) / 2 = RPM_{carrier}$).
 
-7. **Hydraulic Disc Brakes & ABS Simulator (`BrakeSimulator`)**
+6. **Hydraulic Disc Brakes & ABS Simulator (`BrakeSimulator`)**
    - Pascal's Principle ($P = F_1 / A_1 = F_2 / A_2$) hydraulic force multiplication.
    - Kinetic energy conversion ($E_k = \frac{1}{2}mv^2$) to thermal heat.
    - Pedal pressure control with real-time brake line pressure (bar), rotor temperature (°C), and caliper clamping force (N).
    - ABS toggle demonstrating static vs kinetic friction slip regulation.
 
-8. **Steering Kinematics & Ackermann Geometry (`SteeringSimulator`)**
+7. **Steering Kinematics & Ackermann Geometry (`SteeringSimulator`)**
    - Why front wheels must turn at non-parallel angles to track concentric turning radii.
    - Rack and pinion steering animation with tie rods and steering knuckles.
-   - Camber, Caster, and Toe alignment explanations.
 
-9. **Suspension Dynamics: Springs & Dampers (`SuspensionSimulator`)**
+8. **Suspension Dynamics: Springs & Dampers (`SuspensionSimulator`)**
    - Quarter-car suspension rig with spring constant ($k$) and viscous hydraulic damping ($c$).
    - Bump response simulation (potholes, speed bumps, corrugations).
-   - Explains Sprung vs Unsprung mass, underdamped bounce vs critically damped adhesion.
+
+9. **Tyre grip (`TyreGripSimulator`)**
+   - Combine cornering with braking or acceleration. Compare the friction circle on dry roads, wet roads and ice.
 
 10. **Cooling & Hydrodynamic Lubrication (`CoolingLubricationSimulator`)**
     - Engine water jacket coolant flow and thermostat heat rejection.
-    - Pressurized radiator caps raising boiling point to ~125°C.
-    - Hydrodynamic oil wedge physics: how 50 PSI pressurized oil films float rotating crankshaft journals with zero metal-to-metal contact.
+    - Compare example coolant temperatures and oil film thicknesses at different loads and oil grades.
 
 11. **Automotive Aerodynamics & Drag Physics (`AerodynamicsSimulator`)**
-    - Wind tunnel streamline simulation comparing sedans, boxy SUVs, and high-downforce supercars.
+    - Compare a sedan, a sedan with a spoiler and a large SUV. The saved garage build adds a drag estimate at the selected speed.
     - Explains aerodynamic drag equation ($F_d = \frac{1}{2}\rho v^2 C_d A$) and the velocity cubed ($P \propto v^3$) power requirement.
-    - Rear turbulence wake and vacuum vortex drag.
 
 12. **Automotive Electronics, CAN Bus & ECU Diagnostics (`ElectricalEcuSimulator`)**
-    - Topology of high-speed 500 kbps differential twisted-pair Controller Area Network (CAN Bus).
-    - ECM, TCM, BCM, and ABS module packet arbitration.
-    - Interactive OBD-II fault injector simulating Diagnostic Trouble Codes (P0130 O2 sensor, C0035 wheel speed sensor, P0302 cylinder misfire) and failsafe limp-home strategies.
+    - See how controllers share information and explore examples of valve timing (P1349), wheel speed (C0200) and misfire (P0302) faults.
 
-13. **EV vs Internal Combustion (ICE) Comparison (`EvVsIceComparison`)**
+13. **Add-on garage (`AddonGarage`)**
+    - Fit eight accessories, inspect changes in weight, drag and ground clearance, and see why a tow hitch conflicts with a diffuser.
+
+14. **EV vs Internal Combustion (ICE) Comparison (`EvVsIceComparison`)**
     - Sankey-style thermal loss breakdown (ICE 25% efficiency vs EV 88% efficiency).
     - Instant torque from 0 RPM vs ICE torque curve build-up.
     - Skateboard architecture vs traditional high center-of-gravity unibodies.
 
-14. **Automotive Engineering Knowledge Quiz (`CarQuiz`)**
+15. **Automotive Engineering Knowledge Quiz (`CarQuiz`)**
     - Interactive 5-question test with immediate technical rationales and score feedback.
 
 ## Public References & Standards

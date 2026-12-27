@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { ADDON_BY_ID, BASE_CD, readGarage } from '../data/addons.js';
 import { Wind, Activity, Shield } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
@@ -25,9 +26,11 @@ export default function AerodynamicsSimulator() {
   const speedMs = (speedKmh * 1000) / 3600;
   const rho = 1.225;
 
-  const dragForceN = Math.round(0.5 * rho * speedMs * speedMs * profile.cd * profile.frontalAreaM2);
-  const powerOvercomeWatts = dragForceN * speedMs;
-  const powerHp = Math.round((powerOvercomeWatts / 745.7) * 10) / 10;
+  const drag = (cd, area) => 0.5 * rho * speedMs ** 2 * cd * area;
+  const horsepower = force => Math.round(force * speedMs / 745.7 * 10) / 10;
+  const dragForceN = drag(profile.cd, profile.frontalAreaM2);
+  const stockForce = drag(BASE_CD, PROFILES.is300.frontalAreaM2);
+  const buildForce = drag(buildCd, PROFILES.is300.frontalAreaM2);
 
   const downforceKg = profile.downforceKg
     ? Math.round(profile.downforceKg * Math.pow(speedKmh / 160, 2))
@@ -59,6 +62,11 @@ export default function AerodynamicsSimulator() {
   });
 
   return (
+    <>
+    <Guide key={vehicleType} steps={[
+      [speedKmh === 60, t('Set the speed to 60 km/h. Note the drag force and power.', '将车速调到 60 公里/小时，记下风阻和功率。')],
+      [speedKmh === 120, t('Keep the same body shape and double the speed to 120 km/h.', '保持车型不变，将车速加倍至 120 公里/小时。')],
+    ]} result={t('Doubling speed takes about four times the drag force and eight times the power.', '车速加倍后，风阻约为原来的四倍，所需功率约为原来的八倍。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -114,7 +122,7 @@ export default function AerodynamicsSimulator() {
               <span className="text-slate-300 font-medium truncate">
                 {profile.name} (Cd: {profile.cd})
               </span>
-              <span className="font-mono text-emerald-400 font-bold shrink-0">{t('Drag Force:', '空气阻力：')} {dragForceN} N</span>
+              <span className="font-mono text-emerald-400 font-bold shrink-0">{t('Drag Force:', '空气阻力：')} {Math.round(dragForceN)} N</span>
             </div>
           </div>
 
@@ -142,14 +150,15 @@ export default function AerodynamicsSimulator() {
               {t('Power needed to push through the air', '克服空气阻力所需的功率')}
             </h4>
             {garage.length > 0 && <p className="garage-comparison">
-              {t('My build', '我的改装')} · Cd {buildCd.toFixed(3)} · {Math.round(0.5 * rho * speedMs ** 2 * buildCd * PROFILES.is300.frontalAreaM2)} N
+              {t('My build', '我的改装')} · Cd {buildCd.toFixed(3)} · {Math.round(buildForce)} N · {horsepower(buildForce)} {t('hp', '马力')}
+              <br />{t('Stock IS300', '原厂 IS300')} · Cd {BASE_CD.toFixed(3)} · {Math.round(stockForce)} N · {horsepower(stockForce)} {t('hp', '马力')}
               <br />{t('Estimated at this speed using the sedan’s frontal area.', '按当前车速和轿车的迎风面积估算。')}
             </p>}
 
             <div className="space-y-2 text-xs">
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
                 <span className="text-slate-400">{t('Power used against drag:', '克服风阻消耗的功率：')}</span>
-                <span className="text-sm font-mono font-bold text-amber-400">{powerHp} {t('Horsepower', '马力')}</span>
+                <span className="text-sm font-mono font-bold text-amber-400">{horsepower(dragForceN)} {t('Horsepower', '马力')}</span>
               </div>
               <div className="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
                 <span className="text-slate-400">{t('Example downforce:', '下压力示例：')}</span>
@@ -164,5 +173,6 @@ export default function AerodynamicsSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

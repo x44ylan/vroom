@@ -15,7 +15,7 @@ const CAMERA_VIEWS = {
   side: view([7.6, 1.0, 0], [0, 0.55, 0]),
   engine: view([2.2, 2.1, 3.4], [0, 0.6, 1.2]),
 };
-const powerPath = ['engine', 'transmission', 'driveshaft', 'differential'];
+const powerPath = ['engine', 'transmission', 'driveshaft', 'differential', 'wheels'];
 
 // Each part gets a camera angle that frames it.
 const PART_VIEWS = {
@@ -23,6 +23,8 @@ const PART_VIEWS = {
   transmission: view([3.6, 3.4, 2.2], [0, 0.45, 0.4]),
   driveshaft: view([4.6, 1.5, -0.6], [0, 0.4, -0.5]),
   differential: view([2.8, 1.9, -4.8], [0, 0.4, -1.2]),
+  wheels: view([4.7, 1.9, -3.5], [0, 0.4, -1.15]),
+  structure: view([3.4, 5.4, 2.8], [0, 0.3, 0]),
   suspension: view([4.4, 1.6, 4.0], [0.3, 0.45, 0.6]),
   brakes: view([4.0, 1.1, 3.4], [0.5, 0.35, 1.0]),
   exhaust: view([3.8, 0.9, -4.8], [0.2, 0.3, -0.9]),
@@ -43,10 +45,12 @@ const PART_ZONES = {
   differential: [seg([-0.6, 0.31, -1.27], [0.6, 0.31, -1.27], 0.2)],
   suspension: corners((s, z) => seg([s * 0.62, 0.2, z], [s * 0.5, 0.72, z], 0.24)),
   brakes: corners((s, z) => seg([s * 0.68, 0.32, z], [s * 0.76, 0.32, z], 0.22)),
+  wheels: corners((s, z) => seg([s * 0.83, 0.35, z], [s * 0.83, 0.53, z], 0.16)),
+  structure: [-1, 1].map(s => seg([s * 0.6, 0.22, -1.9], [s * 0.6, 0.24, 1.9], 0.09)),
   exhaust: [seg([0.25, 0.66, 1.36], [0.24, 0.22, 0.6], 0.18), seg([0.22, 0.2, 0.6], [0.38, 0.24, -2.2], 0.2)],
 };
 // Which zone the callout points at (the near side when a part repeats at every wheel) and how far along it.
-const CALLOUT_AT = { suspension: [3, 0.5], brakes: [1, 0.5], exhaust: [1, 0.85] };
+const CALLOUT_AT = { suspension: [1, 0.5], brakes: [1, 0.5], wheels: [3, 0.5], structure: [1, 0.5], exhaust: [1, 0.85] };
 
 const clamp01 = t => Math.min(1, Math.max(0, t));
 const easeOut = t => 1 - Math.pow(1 - t, 3);
@@ -58,12 +62,9 @@ export default function ChassisViewer3D() {
   const cameraRef = useRef(null);
   const controlsRef = useRef(null);
   const carRootRef = useRef(null);
-  const bodyRef = useRef(null);
-  const partsRef = useRef({});
   const tweenRef = useRef(null);
   const explodedRef = useRef(false);
   const bodyVisibleRef = useRef(true);
-  const fallbackRef = useRef(false);
   const highlightRef = useRef('engine');
   const locateRef = useRef(() => {});
   const selectRef = useRef(() => {});
@@ -169,6 +170,20 @@ export default function ChassisViewer3D() {
         { label: t('Rear disc diameter', '后刹车盘直径'), val: t('307 mm', '307 毫米') },
       ],
     },
+    wheels: {
+      label: t('Wheels', '车轮'),
+      where: t('The rear wheels receive power from the differential.', '后轮接收差速器传来的动力。'),
+      tag: t('Rim and tyre', '轮辋与轮胎'),
+      bullets: [t('The rear axle shafts turn the rear wheels. The tyres push back on the road, and the road pushes the car forward.', '后半轴带动后轮旋转。轮胎向后推地面，地面向前推动车辆。')],
+      specs: [{ label: t('Driven wheels', '驱动轮'), val: t('Both rear wheels', '左右后轮') }],
+    },
+    structure: {
+      label: t('Structure', '车身骨架'),
+      where: t('Along both sides of the floor', '底板两侧'),
+      tag: t('Body rails', '车身纵梁'),
+      bullets: [t('The rails and crossmembers support the powertrain and suspension. This simplified outline shows where the loads enter the body.', '纵梁与横梁支撑动力总成和悬架。这里用简化骨架表示载荷传入车身的位置。')],
+      specs: [{ label: t('Construction', '结构'), val: t('Unibody', '承载式车身') }],
+    },
     exhaust: {
       label: t('Exhaust', '排气系统'),
       where: t('From the engine, under the floor, out the back', '从发动机经车底延伸至车尾'),
@@ -236,25 +251,26 @@ export default function ChassisViewer3D() {
     carRoot.add(mech);
     const { root, parts } = buildCar();
     mech.add(root);
-    partsRef.current = parts;
-    // The white body model brings its own wheels and shell.
-    parts.wheels.visible = false;
-    parts.structure.visible = false;
     parts.body.visible = false;
+    let fallback = false;
     // Parts sit inside the body, so they would always be in its shadow; light them directly instead.
     root.traverse(o => { if (o.isMesh) o.receiveShadow = false; });
 
     let disposed = false;
+    let shell = null;
+    let shellWheels = [];
     let uniforms = null;
     let revealStart = 0;
     loadCar(renderer, { ghost: ['tyre', 'rim', 'underbody', 'chassis'] }).then(res => {
       if (disposed) return;
-      const { car, mats } = res;
+      const { car, mats, wheels } = res;
       // Hide the body model's own brake and suspension pieces so the labelled parts are the ones you see.
       car.traverse(o => { if (o.isMesh && [mats.caliper, mats.chassis, mats.exhaust].includes(o.material)) o.visible = false; });
       car.visible = bodyVisibleRef.current;
       carRoot.add(car);
-      bodyRef.current = car;
+      shell = car;
+      // Keep the shell separate from its wheels when lifting it off the chassis.
+      shellWheels = wheels;
       uniforms = res.uniforms;
       uniforms.uReveal.value = reduceMotion ? 1 : 0;
       revealStart = performance.now();
@@ -263,7 +279,7 @@ export default function ChassisViewer3D() {
     }).catch(() => {
       // Without the body model, fall back to the simple glass shell so every part is still visible.
       if (disposed) return;
-      fallbackRef.current = true;
+      fallback = true;
       parts.body.visible = bodyVisibleRef.current;
       wake();
     });
@@ -279,7 +295,7 @@ export default function ChassisViewer3D() {
     ro.observe(container);
 
     let visible = true;
-    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; if (visible) wake(); });
     io.observe(container);
 
     // Render only while something is changing: rotation, a camera move, parts easing,
@@ -293,8 +309,31 @@ export default function ChassisViewer3D() {
     // Locate animation: the window over the old part closes, the camera moves, a new window opens
     // over the selected part and a ripple runs out across the paint from it.
     const fx = { key: null, shown: null, t0: 0, openAt: 0, closeFrom: 0, lens: 0 };
+    // Keep picking, labels and the x-ray window on the same moving geometry.
+    const movingZones = Object.entries(PART_ZONES).map(([key, zones]) => ({
+      key, zones: zones.map(({ a, b, r }) => ({ a: a.clone(), b: b.clone(), r })),
+    }));
+    const offset = new THREE.Vector3();
+    const updateZones = () => {
+      for (const { key, zones } of movingZones) {
+        const part = parts[key];
+        offset.subVectors(part.position, part.userData.home).multiply(MECH_SCALE);
+        zones.forEach((zone, i) => {
+          const base = PART_ZONES[key][i];
+          zone.a.copy(base.a).add(offset);
+          zone.b.copy(base.b).add(offset);
+          if (key === 'wheels') {
+            const dx = (part.children[i].position.x - part.children[i].userData.homeX) * MECH_SCALE.x;
+            zone.a.x += dx;
+            zone.b.x += dx;
+          }
+        });
+      }
+    };
+    for (const wheel of parts.wheels.children) wheel.userData.homeX = wheel.position.x;
+    const zonesFor = key => movingZones.find(part => part.key === key)?.zones;
     const setZones = key => {
-      const zones = PART_ZONES[key] || [];
+      const zones = zonesFor(key) || [];
       for (let i = 0; i < MAX_ZONES; i++) {
         const z = zones[i];
         if (z) { uniforms.uZoneA.value[i].set(z.a.x, z.a.y, z.a.z, z.r); uniforms.uZoneB.value[i].set(z.b.x, z.b.y, z.b.z, 1); }
@@ -306,6 +345,7 @@ export default function ChassisViewer3D() {
       fx.t0 = performance.now();
       fx.closeFrom = fx.lens;
       fx.delay = reduceMotion ? 0 : delay;
+      callout.shown = false;
       calloutRef.current?.classList.remove('is-visible');
       wake(3000);
     };
@@ -314,9 +354,9 @@ export default function ChassisViewer3D() {
     const updateCallout = () => {
       const el = calloutRef.current;
       if (!el) return;
-      const key = fx.shown;
-      const zones = key && PART_ZONES[key];
-      const ready = zones && fx.lens > 0.6 && fx.shown === fx.key && !tweenRef.current;
+      const key = fallback ? highlightRef.current : fx.shown;
+      const zones = zonesFor(key);
+      const ready = zones && (fallback || (fx.lens > 0.6 && fx.shown === fx.key)) && !tweenRef.current;
       if (ready) {
         const [zi, along] = CALLOUT_AT[key] || [0, 0.5];
         const z = zones[zi];
@@ -348,7 +388,7 @@ export default function ChassisViewer3D() {
       const inv = new THREE.Matrix4().copy(carRoot.matrixWorld).invert();
       const ray = raycaster.ray.clone().applyMatrix4(inv);
       let best = null, bestScore = 1.15;
-      for (const [key, zones] of Object.entries(PART_ZONES)) {
+      for (const { key, zones } of movingZones) {
         for (const z of zones) {
           // A direct hit can round to a tiny negative squared distance in the top view.
           const score = Math.sqrt(Math.max(0, ray.distanceSqToSegment(z.a, z.b))) / z.r;
@@ -361,8 +401,7 @@ export default function ChassisViewer3D() {
     renderer.domElement.addEventListener('pointerup', onUp);
 
     const clock = new THREE.Clock();
-    const camLocal = new THREE.Vector3();
-    const inverse = new THREE.Matrix4();
+    const targetPosition = new THREE.Vector3();
     let raf = 0;
     const animate = () => {
       raf = requestAnimationFrame(animate);
@@ -374,14 +413,26 @@ export default function ChassisViewer3D() {
       if (rotationRef.current) carRoot.rotation.y += dt * 0.18;
 
       // Ease each part toward its exploded or assembled position; the body lifts away when exploded.
-      const k = 1 - Math.exp(-dt * 7);
+      const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 7);
       for (const [name, part] of Object.entries(parts)) {
         const offset = explodedRef.current && EXPLODE_OFFSETS[name];
-        const target = part.userData.home.clone();
-        if (offset) target.add(offset);
-        part.position.lerp(target, k);
+        targetPosition.copy(part.userData.home);
+        if (offset) targetPosition.add(offset);
+        part.position.lerp(targetPosition, k);
       }
-      if (bodyRef.current) bodyRef.current.position.y += ((explodedRef.current ? 0.55 : 0) - bodyRef.current.position.y) * k;
+      const lifted = explodedRef.current;
+      const covered = bodyVisibleRef.current && shell && !lifted;
+      parts.body.visible = fallback && bodyVisibleRef.current;
+      if (shell) {
+        shell.visible = bodyVisibleRef.current;
+        shell.position.y = parts.body.position.y;
+        for (const wheel of shellWheels) wheel.visible = !lifted;
+      }
+      for (const wheel of parts.wheels.children) {
+        const x = wheel.userData.homeX;
+        wheel.position.x += (x + (lifted ? Math.sign(x) * 0.38 : 0) - wheel.position.x) * k;
+      }
+      updateZones();
 
       if (uniforms) {
         uniforms.uReveal.value = reduceMotion ? 1 : easeOut(clamp01((now - revealStart) / 1600));
@@ -390,30 +441,30 @@ export default function ChassisViewer3D() {
           // Close the current window quickly, then switch to the new part.
           const close = fx.closeFrom > 0.01 && !reduceMotion ? 0.16 : 0;
           fx.lens = close ? fx.closeFrom * (1 - clamp01(t / close)) : 0;
-          if (t >= close) { setZones(fx.key); fx.shown = fx.key; fx.openAt = now + Math.max(0, fx.delay - close) * 1000; }
+          if (t >= close) { fx.shown = fx.key; fx.openAt = now + Math.max(0, fx.delay - close) * 1000; }
         }
-        if (fx.shown) {
+        if (fx.shown && fx.shown === fx.key) {
           const o = (now - fx.openAt) / 1000;
           fx.lens = reduceMotion ? 1 : o < 0 ? 0 : easeOut(clamp01(o / 0.55));
           uniforms.uWave.value = Math.max(0, o) * 1.9;
           uniforms.uWaveAmp.value = reduceMotion || o < 0 ? 0 : Math.pow(1 - clamp01(o / 1.3), 2);
         }
+        // Wheels are already visible. Cutting through them also punches holes in the doors.
+        setZones(fx.shown === 'wheels' ? null : fx.shown);
         uniforms.uLens.value = fx.lens;
-        inverse.copy(carRoot.matrixWorld).invert();
-        uniforms.uCarInverse.value.copy(inverse);
-        uniforms.uCamLocal.value.copy(camLocal.copy(camera.position).applyMatrix4(inverse));
       }
 
       // With the body on, only the selected part is drawn, so its window shows that part alone.
-      const isolate = bodyVisibleRef.current && bodyRef.current && !explodedRef.current;
-      for (const name of Object.keys(PART_ZONES)) parts[name].visible = !isolate || name === (fx.shown || highlightRef.current);
+      for (const { key } of movingZones) {
+        parts[key].visible = !covered || (key !== 'wheels' && key === (fx.shown || highlightRef.current));
+      }
 
-      // The selected part glows: a brief flash as the window opens, then a steady blue.
+      // The selected part flashes briefly, then settles into a soft glow.
       const flash = fx.shown && !reduceMotion ? Math.max(0, 1 - Math.abs((now - fx.openAt) / 1000 - 0.35) / 0.45) : 0;
       for (const [name, part] of Object.entries(parts)) {
         if (!part.userData.materials) continue;
         const on = highlightRef.current === name;
-        const target = on ? 0.8 + flash * 0.9 : 0;
+        const target = on ? 0.22 + flash * 0.45 : 0;
         for (const m of part.userData.materials) {
           m.emissive.setHex(0xc9c9c9);
           m.emissiveIntensity += (target - m.emissiveIntensity) * (on ? 1 - Math.exp(-dt * 14) : k);
@@ -429,6 +480,11 @@ export default function ChassisViewer3D() {
         if (tween.t >= 1) { tweenRef.current = null; wake(); }
       }
       controls.update();
+      if (uniforms) {
+        carRoot.updateMatrixWorld();
+        const inverse = uniforms.uCarInverse.value.copy(carRoot.matrixWorld).invert();
+        uniforms.uCamLocal.value.copy(camera.position).applyMatrix4(inverse);
+      }
       renderer.render(scene, camera);
       updateCallout();
     };
@@ -457,8 +513,6 @@ export default function ChassisViewer3D() {
   useEffect(() => { explodedRef.current = explodedView; wakeRef.current(1500); }, [explodedView]);
   useEffect(() => {
     bodyVisibleRef.current = bodyVisible;
-    if (bodyRef.current) bodyRef.current.visible = bodyVisible;
-    else if (fallbackRef.current) partsRef.current.body.visible = bodyVisible;
     wakeRef.current();
   }, [bodyVisible]);
 
@@ -519,7 +573,7 @@ export default function ChassisViewer3D() {
             <span className="part-callout-dot" />
             <span className="part-callout-label" key={activeHighlight}><strong>{currentDetail.label}</strong>{currentDetail.where}</span>
           </div>
-          <span className="viewer-caption">{t('Tap the car to find a part', '点按车身查找部件')}</span>
+          {bodyVisible && !explodedView && <span className="viewer-caption">{t('Tap the car to find a part', '点按车身查找部件')}</span>}
         </>}
         <div className="viewer-dock viewer-dock-top">
           <div className="viewer-toggles" role="group" aria-label={t('Model controls', '模型控制')}>
@@ -528,10 +582,10 @@ export default function ChassisViewer3D() {
             <button disabled={webglUnavailable} aria-pressed={bodyVisible} onClick={() => setBodyVisible(!bodyVisible)}><Eye size={15} aria-hidden="true" />{t('Body', '车身')}</button>
           </div>
         </div>
-        <div className="viewer-dock viewer-dock-bottom">
+        {!webglUnavailable && <div className="viewer-dock viewer-dock-bottom">
           <Segmented size="sm" label={t('Camera angle', '观察角度')} value={cameraPreset} onChange={setPresetAngle}
             options={[{ value: 'quarter', label: t('Perspective', '透视') }, { value: 'top', label: t('Top', '俯视') }, { value: 'side', label: t('Side', '侧视') }, { value: 'engine', label: partDetails.engine.label }]} />
-        </div>
+        </div>}
       </div>
       <div className="part-picker" role="group" aria-label={t('Explore chassis parts', '探索底盘部件')}>
         {Object.keys(partDetails).map(key => <button key={key} className="part-button" aria-pressed={activeHighlight === key} onClick={event => { selectPart(key); event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' }); }}>{partDetails[key].label}</button>)}

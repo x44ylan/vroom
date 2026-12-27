@@ -12,7 +12,6 @@ import { useProgress, markVisited, markCompleted, clearProgress } from './lib/pr
 const HeroCar = lazy(() => import('./components/HeroCar.jsx'));
 const ChassisViewer3D = lazy(() => import('./components/ChassisViewer3D.jsx'));
 const EngineSimulator = lazy(() => import('./components/EngineSimulator.jsx'));
-const AudioEngineSynth = lazy(() => import('./components/AudioEngineSynth.jsx'));
 const TransmissionSimulator = lazy(() => import('./components/TransmissionSimulator.jsx'));
 const DifferentialSimulator = lazy(() => import('./components/DifferentialSimulator.jsx'));
 const BrakeSimulator = lazy(() => import('./components/BrakeSimulator.jsx'));
@@ -62,7 +61,17 @@ const POWER_ROUTE = [
   { id: 'grip', label: 'Tyres', note: 'Push against the road' },
 ];
 const LAST_LESSON_KEY = 'vroom:lastLesson';
-const readLastLesson = list => { try { return list.find(topic => topic.id === localStorage.getItem(LAST_LESSON_KEY)); } catch { return undefined; } };
+function courseProgress(list, visited, completed) {
+  const opened = list.filter(topic => visited.has(topic.id)).length;
+  const finished = list.filter(topic => completed.has(topic.id)).length;
+  const started = opened > 0 || finished > 0;
+  const complete = finished === list.length;
+  let last;
+  try { last = localStorage.getItem(LAST_LESSON_KEY); } catch { /* storage disabled */ }
+  const index = Math.max(0, list.findIndex(topic => topic.id === last));
+  const resume = started && !complete && [...list.slice(index), ...list.slice(0, index)].find(topic => !completed.has(topic.id));
+  return { opened, finished, started, complete, resume };
+}
 const readTopic = () => topics.find(topic => `#${topic.id}` === window.location.hash)?.id || HOME;
 
 function TopicNavigation({ active, onSelect, visited, completed, className = '' }) {
@@ -91,11 +100,8 @@ const routeZh = [['发动机', '燃烧燃料，带动曲轴旋转'], ['变速箱
 
 function Landing({ onSelect, mobile, visited, completed }) {
   const { TOPICS, GROUPS, t } = useCourse();
-  const doneCount = TOPICS.filter(topic => visited.has(topic.id)).length;
-  const started = doneCount > 0;
-  const complete = doneCount === TOPICS.length;
-  const resume = started && !complete ? readLastLesson(TOPICS) || TOPICS[0] : null;
-  const explored = t(`${doneCount} of ${TOPICS.length} lessons explored`, `已浏览 ${doneCount} / ${TOPICS.length} 课`);
+  const { opened, finished, started, complete, resume } = courseProgress(TOPICS, visited, completed);
+  const explored = t(`${opened} of ${TOPICS.length} lessons explored`, `已浏览 ${opened} / ${TOPICS.length} 课`);
   return <>
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
@@ -103,8 +109,8 @@ function Landing({ onSelect, mobile, visited, completed }) {
         <h1 id="hero-title" tabIndex={-1}>{t('How a car really works.', '汽车是怎么运转的？')}</h1>
         <p className="hero-lede">{t('Take apart a Lexus IS300, shift gears and test the brakes. Each lesson takes a few minutes.', '拆解一辆雷克萨斯 IS300，试着换挡、踩刹车。每节课只需几分钟。')}</p>
         {started && <div className="hero-progress-meter" aria-label={explored}>
-          <div className="progress-bar" aria-hidden="true"><span style={{ transform: `scaleX(${doneCount / TOPICS.length})` }} /></div>
-          <p>{explored}<span>{t(`${completed.size} completed`, `已完成 ${completed.size} 课`)}</span></p>
+          <div className="progress-bar" role="progressbar" aria-label={t('Lessons completed', '已完成课程')} aria-valuenow={finished} aria-valuemin={0} aria-valuemax={TOPICS.length}><span style={{ transform: `scaleX(${finished / TOPICS.length})` }} /></div>
+          <p>{explored}<span>{t(`${finished} completed`, `已完成 ${finished} 课`)}</span></p>
         </div>}
         {!mobile && <div className="hero-actions">
           <button className="button button-primary" title={resume?.label} onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue', '继续学习') : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习')} <ArrowRight size={16} aria-hidden="true" /></button>
@@ -162,7 +168,7 @@ function Landing({ onSelect, mobile, visited, completed }) {
     </section>
 
     {(!mobile || started) && <section className="closing" aria-labelledby="closing-title">
-      <h2 id="closing-title">{complete ? t('You have explored every lesson.', '你已浏览全部课程。') : t('Ready to look under the hood?', '准备好打开引擎盖了吗？')}</h2>
+      <h2 id="closing-title">{complete ? t('You have completed every lesson.', '你已完成全部课程。') : t('Ready to look under the hood?', '准备好打开引擎盖了吗？')}</h2>
       {!mobile && <button className="button button-primary" onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue where you left off', '继续上次的课程') : complete ? t('Review from lesson 01', '从第一课复习') : t('Start with lesson 01', '从第一课开始')} <ArrowRight size={16} aria-hidden="true" /></button>}
       {started && <button className="progress-reset" onClick={clearProgress}><RotateCcw size={14} aria-hidden="true" />{t('Reset progress', '重置学习进度')}</button>}
     </section>}
@@ -218,14 +224,14 @@ function LessonsMenu({ open, onOpenChange, active, onSelect, focusAfterClose, mo
 }
 
 // Phone bottom bar: previous, the lesson list, and next, always within thumb reach.
-function MobileDock({ isHome, index, active, onSelect, menu, visited }) {
+function MobileDock({ isHome, index, active, onSelect, menu, visited, completed }) {
   const { TOPICS, t } = useCourse();
   if (isHome) {
-    const last = visited.size ? readLastLesson(TOPICS) || TOPICS[0] : null;
+    const { resume: last, complete } = courseProgress(TOPICS, visited, completed);
     return <nav className="mobile-dock" aria-label={t('Lesson controls', '课程导航')}>
       {menu}
       <button className="dock-primary" onClick={() => onSelect(last?.id || 'chassis')}>
-        {last ? <span><small>{t('Continue', '继续学习')}</small>{last.label}</span> : t('Start learning', '开始学习')}<ArrowRight size={18} aria-hidden="true" />
+        {last ? <span><small>{t('Continue', '继续学习')}</small>{last.label}</span> : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习')}<ArrowRight size={18} aria-hidden="true" />
       </button>
     </nav>;
   }
@@ -271,21 +277,6 @@ function ShortcutsDialog({ open, onOpenChange }) {
       </Dialog.Content>
     </Dialog.Portal>
   </Dialog.Root>;
-}
-
-function Guide({ tip }) {
-  const { t } = useLanguage();
-  const [step, setStep] = useState(0);
-  const steps = tip.split(/(?<=[.!?。？！])\s*/u).filter(Boolean);
-  const current = Math.min(steps.length - 1, step);
-  return <div className="lesson-tip">
-    <strong>{t('Try this', '动手试试')} · {current + 1} / {steps.length}</strong>
-    <p aria-live="polite">{steps[current]}</p>
-    {steps.length > 1 && <div className="guide-controls">
-      {current > 0 && <button onClick={() => setStep(current - 1)}>{t('Back', '上一步')}</button>}
-      <button onClick={() => setStep((current + 1) % steps.length)}>{current === steps.length - 1 ? t('Repeat guide', '重新开始') : t('Next step →', '下一步 →')}</button>
-    </div>}
-  </div>;
 }
 
 export default function App() {
@@ -393,12 +384,11 @@ export default function App() {
           <p className="lesson-lede"><TermText text={active.description} onLookup={setLookup} /></p>
         </header>
 
-        {active.tip && <Guide tip={active.tip} />}
+        {active.tip && <p className="lesson-tip">{active.tip}</p>}
 
         <div className="simulation-content">
           <Suspense fallback={<p role="status">{t('Loading model…', '正在加载模型…')}</p>}>
             <Simulator onComplete={() => markCompleted(activeTab)} />
-            {activeTab === 'engine' && <AudioEngineSynth />}
           </Suspense>
         </div>
 
@@ -420,7 +410,7 @@ export default function App() {
         </nav>}
       </article>}
     </main>
-    {mobile && <MobileDock isHome={isHome} index={index} active={active} onSelect={selectTopic} menu={lessonsMenu} visited={visited} />}
+    {mobile && <MobileDock isHome={isHome} index={index} active={active} onSelect={selectTopic} menu={lessonsMenu} visited={visited} completed={completed} />}
     {!mobile && <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />}
     <footer className="app-footer"><span>Vroom</span><span>{t('Simplified learning models · Independent enthusiast guide · Car model “Toyota Altezza 2001” by ', '简化教学模型 · 独立车迷指南 · 车型“Toyota Altezza 2001”作者：')}<a href="https://sketchfab.com/3d-models/draft-request-toyota-altezza-2001-0396aafda6294dc4843250d979783656" target="_blank" rel="noopener noreferrer">Chai</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span></footer>
   </div>;

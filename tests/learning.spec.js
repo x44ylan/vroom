@@ -1,5 +1,149 @@
 import { expect, test } from '@playwright/test';
 
+test('visits alone cannot finish the course and Continue skips a passed checkpoint', async ({ page }) => {
+  await page.goto('/');
+  const topics = await page.locator('.lesson-row').evaluateAll(rows => rows.map(row => row.hash.slice(1)));
+  await page.evaluate(ids => {
+    localStorage.setItem('vroom:visited', JSON.stringify(ids));
+    localStorage.setItem('vroom:lastLesson', 'engine');
+  }, topics);
+  await page.reload();
+  const progress = page.getByRole('progressbar', { name: 'Lessons completed' });
+  await expect(progress).toHaveAttribute('aria-valuenow', '0');
+  await expect(progress.locator('span')).toHaveCSS('transform', 'matrix(0, 0, 0, 1, 0, 0)');
+  await page.locator('.hero-actions button').click();
+  await expect(page).toHaveURL(/#engine$/);
+  await page.locator('.checkpoint-options button').last().click();
+  await page.locator('.brand').click();
+  await expect(progress).toHaveAttribute('aria-valuenow', '1');
+  await page.setViewportSize({ width: 360, height: 740 });
+  await expect(page.locator('.dock-primary')).toContainText('Turbocharger');
+  await page.locator('.dock-primary').click();
+  await expect(page).toHaveURL(/#turbo$/);
+});
+
+test('quiz resumes answers and results, requires four correct and clears with course progress', async ({ page }) => {
+  await page.goto('/#quiz');
+  const choices = page.locator('.quiz-options button');
+  const next = page.getByRole('button', { name: /Next question/ });
+  await choices.first().click();
+  await next.click();
+  await page.reload();
+  await expect(page.getByText('Question 2 of 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Question 1, answered' }).click();
+  await expect(choices.first()).toBeDisabled();
+  await next.click();
+  async function finish(answers) {
+    for (const [index, choice] of answers.entries()) {
+      await choices.nth(choice).click();
+      if (index < answers.length - 1) await next.click();
+    }
+    await page.getByRole('button', { name: 'See my score' }).click();
+  }
+  await finish([0, 1, 0, 0]);
+  await expect(page.getByText(/You need 4 correct/)).toBeVisible();
+  await page.locator('.brand').click();
+  await expect(page.locator('.hero-progress-meter')).toContainText('0 completed');
+  await page.goto('/#quiz');
+  await expect(page.locator('.simulation-content')).toContainText('You scored 0 out of 5');
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await finish([1, 2, 0, 1, 0]);
+  await page.reload();
+  await expect(page.getByText('Passed · Lesson complete')).toBeVisible();
+  await page.locator('.brand').click();
+  await expect(page.locator('.hero-progress-meter')).toContainText('1 completed');
+  await page.getByRole('button', { name: 'Reset progress' }).click();
+  await page.goto('/#quiz');
+  await expect(choices.first()).toBeEnabled();
+  await expect(page.getByText('Question 1 of 5')).toBeVisible();
+});
+
+test('engine and sound share RPM; glossary aliases use the site language for controls', async ({ page }) => {
+  await page.goto('/#engine');
+  const engine = page.getByRole('slider', { name: 'Engine speed', exact: true });
+  const audio = page.getByRole('slider', { name: 'Audio engine speed' });
+  await engine.fill('600');
+  await expect(audio).toHaveValue('600');
+  await audio.fill('3700');
+  await expect(engine).toHaveValue('3700');
+  await page.locator('.lesson-lede .inline-term').filter({ hasText: /connecting rod/i }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('dt')).toContainText('连杆');
+  for (const [query, term] of [['transmission', 'Gearbox'], ['变速器', 'Gearbox'], ['刹车片', 'Brake pad'], ['brake pads', 'Brake pad'], ['liangan', 'Connecting rod']]) {
+    await dialog.getByRole('searchbox').fill(query);
+    await expect(dialog.locator('dt')).toContainText(term);
+  }
+  await dialog.getByRole('button', { name: '中文', exact: true }).click();
+  await expect(dialog.getByRole('status')).toHaveText('1 term');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.term-trigger')).toHaveText('Terminology');
+});
+
+test('exercise progress follows model controls and survives translation on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/#turbo');
+  const guide = page.locator('.guide');
+  await expect(guide).toContainText('1 / 3');
+  await page.getByRole('slider').fill('4100');
+  await expect(guide).toContainText('2 / 3');
+  await page.locator('.language-switch').click();
+  await expect(guide).toContainText('动手试试 · 2 / 3');
+  await page.getByRole('switch', { name: '中冷器' }).click();
+  await expect(guide).toContainText('3 / 3');
+  await page.getByRole('switch', { name: '中冷器' }).click();
+  await expect(guide).toContainText('练习完成');
+  await guide.getByRole('button').click();
+  await expect(guide).toContainText('2 / 3');
+});
+
+test('each guided experiment can be finished with its actual controls', async ({ page }) => {
+  test.setTimeout(90000);
+  const button = name => () => page.locator('.simulation-content').getByRole('button', { name, exact: true }).click();
+  const toggle = name => () => page.getByRole('switch', { name }).click();
+  const slide = (name, value) => () => page.getByRole('slider', { name }).fill(value);
+  const experiments = {
+    transmission: [button('Gear 5'), button('Gear 1')],
+    differential: [button('Turn left'), button('Turn right')],
+    brakes: [slide('Brake pedal pressure', '90'), toggle('ABS'), toggle('ABS')],
+    steering: [slide('Steering angle', '-25'), button('Centre steering')],
+    suspension: [button('Speed bump'), slide('Damper rebound', '15'), slide('Damper rebound', '60')],
+    grip: [slide('Cornering force', '90'), slide('Braking or accelerating', '-90'), button('Ice')],
+    cooling: [toggle('Thermostat open'), toggle('Thermostat open')],
+    aero: [slide('Road speed', '60'), slide('Road speed', '120')],
+    electronics: [button('Misfire'), button('No fault')],
+    ev: [button('Turning force'), button('Energy use')],
+    addons: [button('Rear wing'), button('Roof box'), button('Rear diffuser'), button('Tow hitch')],
+  };
+  for (const [id, actions] of Object.entries(experiments)) {
+    await page.goto('/#' + id);
+    for (const [index, act] of actions.entries()) {
+      await expect(page.locator('.guide'), id).toContainText(`${index + 1} / ${actions.length}`);
+      await act();
+    }
+    await expect(page.locator('.guide'), id).toContainText('Exercise complete');
+  }
+});
+
+test('exploded chassis moves the label and the power path includes the wheels', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/#chassis');
+  const label = page.locator('.part-callout.is-visible');
+  await expect(label).toContainText('Under the bonnet', { timeout: 30000 });
+  await page.getByRole('button', { name: 'Body', exact: true }).click();
+  const labelY = () => label.evaluate(el => parseFloat(el.style.translate.split(' ')[1]));
+  const y = await labelY();
+  await page.getByRole('button', { name: 'Exploded view' }).click();
+  await expect.poll(labelY, { timeout: 15000 }).toBeLessThan(y - 20);
+  for (const step of ['Engine', 'Transmission', 'Driveshaft', 'Differential', 'Wheels']) {
+    await expect(page.locator('.power-path')).toContainText(step);
+    await page.locator('.power-path button').click();
+  }
+  await expect(page.locator('.power-path')).toContainText('Power reaches both rear wheels.');
+  await expect(label).toContainText('The rear wheels receive power');
+  await page.locator('.part-picker').getByRole('button', { name: 'Structure' }).click();
+  await expect(label).toContainText('Along both sides of the floor');
+});
+
 test('switch languages, open an inline term, search pinyin and finish a checkpoint', async ({ page }) => {
   await page.goto('/#engine');
   await page.getByRole('button', { name: '切换到中文' }).click();

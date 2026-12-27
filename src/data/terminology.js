@@ -8,6 +8,16 @@ const chinese = {
   Gearbox: ['变速箱', '通过切换挡位来改变转速和输出扭矩，也称变速器。'],
   Driveshaft: ['传动轴', '在这辆后驱车上，传动轴把变速箱输出的扭矩传到后桥差速器。'],
   Piston: ['活塞', '在气缸内上下往复运动的部件。'],
+  'Connecting rod': ['连杆', '连接活塞和曲轴，在两者之间传递力的部件。'],
+  'Brake pad': ['刹车片', '制动时压向刹车盘、利用摩擦使车轮减速的可更换部件。'],
+  'Brake disc': ['刹车盘', '随车轮一起旋转、在制动时吸收热量的金属圆盘。'],
+  Radiator: ['散热器', '把冷却液中的热量传递给周围空气的热交换器。'],
+  Tyre: ['轮胎', '车轮外部与路面接触的橡胶部件，负责传递驱动力、制动力和转向力。'],
+  Wheel: ['车轮', '安装在轮毂上的旋转组件，由轮辋、轮胎等组成。'],
+  'Axle shaft': ['半轴', '将差速器输出的扭矩传递给驱动轮的轴。'],
+  Exhaust: ['排气系统', '将发动机产生的废气排出车外，并降低噪声和污染物排放的系统。'],
+  Turbine: ['涡轮', '在涡轮增压器中，由发动机废气驱动并带动压气机转动的部件。'],
+  Compressor: ['压气机', '在涡轮增压器中，利用涡轮提供的动力压缩新鲜空气的部件。'],
   Cylinder: ['气缸', '发动机中活塞往复运动的圆筒形空间。'],
   Crankshaft: ['曲轴', '通过连杆与活塞相连，把活塞的往复运动转化为旋转运动，并向变速箱输出动力。'],
   RPM: ['每分钟转数', '表示转轴每分钟转多少圈，常用于表示发动机转速。'],
@@ -46,6 +56,13 @@ const chinese = {
 };
 
 const basics = [
+  ['Radiator', 'A heat exchanger that transfers heat from the coolant to the surrounding air.'],
+  ['Tyre', 'The rubber part of a wheel that grips the road to accelerate, brake and turn.'],
+  ['Wheel', 'The rotating assembly mounted on a hub, including the rim and tyre.'],
+  ['Axle shaft', 'A shaft that carries torque from the differential to a driven wheel.'],
+  ['Exhaust', 'The system that carries burnt gases away from the engine and reduces noise and emissions.'],
+  ['Turbine', 'In a turbocharger, the wheel spun by exhaust gas to drive the compressor.'],
+  ['Compressor', 'In a turbocharger, the part that uses power from the turbine to compress fresh air.'],
   ['Engine', 'Converts energy released by burning fuel into mechanical motion.'],
   ['Gearbox', 'Also called a transmission. Changes gears to trade rotational speed for torque.'],
   ['Driveshaft', 'On this rear-wheel-drive car, the shaft carries torque from the gearbox to the rear differential.'],
@@ -55,6 +72,9 @@ const basics = [
 ];
 
 const pronunciation = {
+  'Connecting rod': 'liángǎn', 'Brake pad': 'shāchēpiàn', 'Brake disc': 'shāchēpán',
+  Radiator: 'sànrèqì', Tyre: 'lúntāi', Wheel: 'chēlún', 'Axle shaft': 'bànzhóu',
+  Exhaust: 'páiqì xìtǒng', Turbine: 'wōlún', Compressor: 'yāqìjī',
   Chassis: 'dǐpán', Powertrain: 'dònglì zǒngchéng', Engine: 'fādòngjī', Gearbox: 'biànsùxiāng',
   Driveshaft: 'chuándòngzhóu', Piston: 'huósāi', Cylinder: 'qìgāng', Crankshaft: 'qūzhóu',
   RPM: 'měi fēnzhōng zhuànshù', Turbocharger: 'wōlún zēngyāqì', Boost: 'zēngyā yālì',

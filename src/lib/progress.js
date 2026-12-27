@@ -5,9 +5,12 @@ import { useEffect, useState } from 'react';
 // curriculum, the nav list, and the hero meter all read from the same source.
 const KEY = 'vroom:visited';
 const COMPLETED = 'vroom:completed';
+export const QUIZ_KEY = 'vroom:quiz:v1';
 const EVENT = 'vroom:progress';
+const unsaved = new Map();
 
 const read = key => {
+  if (unsaved.has(key)) return new Set(unsaved.get(key));
   try {
     const raw = JSON.parse(localStorage.getItem(key) || '[]');
     return new Set(Array.isArray(raw) ? raw : []);
@@ -15,7 +18,10 @@ const read = key => {
 };
 
 const write = (key, set) => {
-  try { localStorage.setItem(key, JSON.stringify([...set])); } catch { /* private mode */ }
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]));
+    unsaved.delete(key);
+  } catch { unsaved.set(key, set); }
   // Notify every hook instance in this tab; storage events only fire cross-tab.
   window.dispatchEvent(new Event(EVENT));
 };
@@ -32,6 +38,7 @@ export const markVisited = id => mark(KEY, id);
 export const markCompleted = id => mark(COMPLETED, id);
 
 export function clearProgress() {
+  try { localStorage.removeItem(QUIZ_KEY); } catch { /* private mode */ }
   try { localStorage.removeItem('vroom:lastLesson'); } catch { /* private mode */ }
   write(COMPLETED, new Set());
   write(KEY, new Set());

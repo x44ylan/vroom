@@ -4,6 +4,7 @@ import { Segmented } from './controls/Controls.jsx';
 import { Button } from './ui/button.jsx';
 import { Stage, Gear, Callout, useClock } from './diagram/kit.jsx';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 
 export default function TransmissionSimulator() {
   const { zh, t } = useLanguage();
@@ -57,6 +58,11 @@ export default function TransmissionSimulator() {
   const rpmUnit = t('RPM', '转/分');
 
   return (
+    <>
+    <Guide steps={[
+      [selectedGear === 5 && engineRpm === 3000, t('At 3,000 RPM, select Gear 5. Note the road speed.', '保持每分钟 3,000 转，选择五挡，记下车速。')],
+      [selectedGear === 1 && engineRpm === 3000, t('Select Gear 1 at 3,000 RPM. Compare wheel torque.', '保持每分钟 3,000 转，换回一挡。比较车轮扭矩。')],
+    ]} result={t('At the same engine speed, first gear gives more wheel torque and less road speed.', '发动机转速相同时，一挡的车轮扭矩更大，车速更低。')} />
     <Card className="w-full">
       <CardHeader className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
         <div>
@@ -136,5 +142,6 @@ export default function TransmissionSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

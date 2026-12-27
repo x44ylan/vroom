@@ -5,6 +5,7 @@ import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 import { Stage } from './diagram/kit.jsx';
 import { useLanguage } from '../lib/language.jsx';
+import AudioEngineSynth from './AudioEngineSynth.jsx';
 
 export default function EngineSimulator() {
   const { zh, t } = useLanguage();
@@ -75,6 +76,7 @@ export default function EngineSimulator() {
   const gasOpacity = strokeIndex === 0 ? 0.28 : strokeIndex === 1 ? 0.22 + (cycleAngle - 180) / 180 * 0.35 : strokeIndex === 2 ? 0.25 + burnT * 0.55 : 0.32;
 
   return (
+    <>
     <Card className="w-full">
       <CardHeader className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
         <div>
@@ -248,5 +250,7 @@ export default function EngineSimulator() {
         </div>
       </CardContent>
     </Card>
+    <AudioEngineSynth rpm={rpm} setRpm={setRpm} />
+    </>
   );
 }

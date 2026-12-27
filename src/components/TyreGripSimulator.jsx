@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { CircleDot } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Stage, Callout, C } from './diagram/kit.jsx';
@@ -50,6 +51,12 @@ export default function TyreGripSimulator() {
   const cornerLabel = corner === 0 ? t('Straight', '直行') : corner > 0 ? t('Turning right', '右转') : t('Turning left', '左转');
 
   return (
+    <>
+    <Guide steps={[
+      [surface === 'dry' && Math.abs(corner) >= 80, t('On a dry road, turn at least 80% to either side.', '选择干燥路面，向任意一侧转弯，侧向力达到 80% 或以上。')],
+      [surface === 'dry' && Math.abs(corner) >= 80 && drive <= -80, t('Hold the turn and brake at 80% or more. Watch the dot.', '保持转弯，把制动力调至至少 80%，观察圆点。')],
+      [surface !== 'dry', t('Switch to Wet road or Ice. What happens to the circle?', '切换到湿滑路面或冰面。摩擦圆有什么变化？')],
+    ]} result={t('A smaller circle leaves less grip for both braking and turning.', '摩擦圆变小，制动和转弯可用的抓地力都会减少。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -157,5 +164,6 @@ export default function TyreGripSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

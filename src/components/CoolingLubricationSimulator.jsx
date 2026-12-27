@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Thermometer, Droplet, ShieldCheck, Flame } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Switch, Segmented } from './controls/Controls.jsx';
@@ -19,7 +20,7 @@ export default function CoolingLubricationSimulator() {
     : Math.round(98 + (engineLoad / 100) * 45);
 
   const oilPressurePsi = Math.round(25 + (engineLoad / 100) * 50);
-  const oilFilmThicknessMicrons = oilGrade === '0W-20' ? 2.1 : oilGrade === '5W-30' ? 2.9 : 4.1;
+  const filmExamples = { '5W-30': 2.9, '10W-40': 3.5, '15W-50': 4.1 };
 
   const time = useClock();
   const thermostatLabel = thermostatOpen ? t('Thermostat open', '节温器开启') : t('Thermostat closed', '节温器关闭');
@@ -32,6 +33,11 @@ export default function CoolingLubricationSimulator() {
   const bypass = 'M140 96 V196';
 
   return (
+    <>
+    <Guide steps={[
+      [!thermostatOpen, t('Close the thermostat. Watch the coolant temperature.', '关闭节温器，观察冷却液温度。')],
+      [thermostatOpen, t('Open the thermostat again and compare the temperature.', '重新打开节温器，对比冷却液温度。')],
+    ]} result={t('With the thermostat open, coolant can carry heat to the radiator.', '节温器打开后，冷却液可以把热量带到散热器。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -125,13 +131,13 @@ export default function CoolingLubricationSimulator() {
                 <Droplet className="w-3.5 h-3.5" />
                 {t('Oil between moving parts', '运动部件间的油膜')}
               </h4>
-              <Segmented size="sm" label={t('Oil grade', '机油黏度等级')} value={oilGrade} onChange={setOilGrade} options={['5W-30', '10W-40', '15W-50'].map(g => ({ value: g, label: g }))} />
+              <Segmented size="sm" label={t('Oil grade', '机油黏度等级')} value={oilGrade} onChange={setOilGrade} options={Object.keys(filmExamples).map(g => ({ value: g, label: g }))} />
             </div>
 
             <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs space-y-2">
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Example oil film:', '油膜厚度示例：')}</span>
-                <span className="font-mono text-amber-400 font-bold">{oilFilmThicknessMicrons} µm</span>
+                <span className="font-mono text-amber-400 font-bold">{filmExamples[oilGrade]} µm</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-400">{t('Oil pressure:', '机油压力：')}</span>
@@ -146,5 +152,6 @@ export default function CoolingLubricationSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

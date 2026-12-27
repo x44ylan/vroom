@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Zap } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Segmented } from './controls/Controls.jsx';
@@ -11,6 +12,11 @@ export default function EvVsIceComparison() {
   const [activeTab, setActiveTab] = useState('efficiency');
 
   return (
+    <>
+    <Guide steps={[
+      [activeTab === 'powertrain', t('Select Turning force and compare torque at a standstill.', '选择“扭矩”，比较两者在起步时的扭矩。')],
+      [activeTab === 'efficiency', t('Return to Energy use. Which system loses less energy as heat?', '回到“能量利用”。哪种系统以热量形式损失的能量更少？')],
+    ]} result={t('The electric motor delivers torque from rest and wastes less energy as heat.', '电动机从静止开始就能输出扭矩，热损失也更少。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -158,5 +164,6 @@ export default function EvVsIceComparison() {
         )}
       </CardContent>
     </Card>
+    </>
   );
 }

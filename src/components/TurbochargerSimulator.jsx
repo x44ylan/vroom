@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState } from 'react';
+import Guide from './Guide.jsx';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Switch } from './controls/Controls.jsx';
 import { Stage, Pipe, Flow, Callout, heatColor, useClock } from './diagram/kit.jsx';
@@ -10,16 +11,13 @@ export default function TurbochargerSimulator() {
   const [engineRpm, setEngineRpm] = useState(2600);
   const [wastegateOpen, setWastegateOpen] = useState(false);
   const [intercoolerActive, setIntercoolerActive] = useState(true);
-  const [animAngle, setAnimAngle] = useState(0);
-  const animRef = useRef(null);
-  const lastTimeRef = useRef(performance.now());
 
   const spoolFactor = Math.min(1.0, Math.max(0, (engineRpm - 2000) / 2600));
   const turboRpm = Math.round(spoolFactor * 165000 + (engineRpm > 1000 ? 15000 : 0));
   
   const targetBoostPsi = wastegateOpen ? Math.min(5, spoolFactor * 8) : spoolFactor * 16.5;
   const boostPsi = Math.round(targetBoostPsi * 10) / 10;
-  const boostBar = Math.round((boostPsi / 14.7) * 100) / 100;
+  const boostBar = Math.round((boostPsi / 14.5038) * 100) / 100;
 
   const uncooledTempC = Math.round(25 + boostPsi * 5.8);
   const intakeAirTempC = intercoolerActive
@@ -31,19 +29,8 @@ export default function TurbochargerSimulator() {
   const densityBonus = (273 + 25) / (273 + intakeAirTempC);
   const estimatedHorsepower = Math.round(215 * manifoldPressureRatio * Math.min(1.15, densityBonus));
 
-  useEffect(() => {
-    const loop = (now) => {
-      const dt = (now - lastTimeRef.current) / 1000;
-      lastTimeRef.current = now;
-      const speed = (turboRpm / 15000) * 360 * dt;
-      setAnimAngle((prev) => (prev + speed) % 360);
-      animRef.current = requestAnimationFrame(loop);
-    };
-    animRef.current = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(animRef.current);
-  }, [turboRpm]);
-
   const time = useClock();
+  const animAngle = (time * turboRpm / 15000 * 360) % 360;
   const boostN = Math.min(1, boostPsi / 16.5);
   const hotAir = heatColor((uncooledTempC - 25) / 90);
   const chargeAir = heatColor((intakeAirTempC - 25) / 90);
@@ -54,6 +41,12 @@ export default function TurbochargerSimulator() {
   const toEngine = 'M444 248 V214 Q444 196 426 196 H380';
 
   return (
+    <>
+    <Guide steps={[
+      [engineRpm >= 4000, t('Raise engine speed to at least 4,000 RPM.', '将发动机转速提高到每分钟 4,000 转以上。')],
+      [engineRpm >= 4000 && !intercoolerActive, t('At 4,000 RPM or above, turn the intercooler off.', '保持每分钟至少 4,000 转，关闭中冷器。')],
+      [engineRpm >= 4000 && intercoolerActive, t('Keep at least 4,000 RPM and turn the intercooler back on.', '保持每分钟至少 4,000 转，重新打开中冷器。')],
+    ]} result={t('Cooling the compressed air increases its density.', '压缩空气经过冷却后，密度会增大。')} />
     <Card className="w-full">
       <CardHeader className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
         <div>
@@ -170,5 +163,6 @@ export default function TurbochargerSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

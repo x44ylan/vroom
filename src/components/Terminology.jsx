@@ -58,10 +58,15 @@ for (const { term, name } of glossary) {
   const [word] = term.split(/ \(| \/ /);
   aliases.set(word.toLowerCase(), term);
   aliases.set(word.toLowerCase() + 's', term);
-  aliases.set(name.split(' / ')[0], term);
+  for (const translation of name.split(' / ')) aliases.set(translation, term);
 }
-aliases.set('transmission', 'Gearbox');
-aliases.set('gearboxes', 'Gearbox');
+for (const [term, alternatives] of Object.entries({
+  Gearbox: ['transmission', 'transmissions', 'gearboxes', '变速器'],
+  'Brake disc': ['brake rotor', 'brake rotors', '制动盘'], 'Brake pad': ['制动片', '制动衬块'],
+  Caliper: ['刹车卡钳', '卡钳'], Torque: ['扭力'], Drag: ['风阻'], Tyre: ['tire', 'tires'],
+  Suspension: ['悬挂'], Misfire: ['缺火'], 'ECU / ECM': ['ecm'], 'Grip (traction)': ['traction'],
+  'Limited-slip differential (LSD)': ['lsd'], 'Drag coefficient (Cd)': ['cd'],
+})) for (const alias of alternatives) aliases.set(alias, term);
 const longestFirst = (a, b) => b.length - a.length;
 const words = [...aliases.keys()].sort(longestFirst);
 const matchTerm = new RegExp(`(\\b(?:${words.filter(w => /^[a-z]/.test(w)).join('|')})\\b|${words.filter(w => !/^[a-z]/.test(w)).join('|')})`, 'gi');
@@ -70,24 +75,27 @@ export function TermText({ text, onLookup }) {
   const seen = new Set();
   return text.split(matchTerm).map((word, index) => {
     const term = aliases.get(word.toLowerCase());
-    if (!term || seen.has(term) || seen.size >= 3) return word;
+    if (!term || seen.has(term)) return word;
     seen.add(term);
     return <button key={index} className="inline-term" aria-haspopup="dialog" onClick={event => onLookup({ query: term, source: event.currentTarget })}>{word}</button>;
   });
 }
 
-const simplify = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s/g, '');
+const simplify = value => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[\s-]/g, '');
+const searchIndex = glossary.map(entry => ({
+  entry,
+  keys: [entry.term, entry.name, entry.pinyin, ...words.filter(word => aliases.get(word) === entry.term)].map(simplify),
+}));
 
 export function Terminology({ preferences, mobile, lookup, setLookup }) {
-  const { zh: siteZh } = useLanguage();
+  const { zh } = useLanguage();
   const query = lookup?.query || '';
   const setQuery = value => setLookup({ ...lookup, query: value });
   const heading = useRef(null);
   const search = useRef(null);
   const { language } = preferences;
-  const zh = language === 'zh' || (language === 'both' && siteZh);
   const needle = simplify(query);
-  const matches = glossary.filter(({ term, name, pinyin }) => [term, name, pinyin].some(value => simplify(value).includes(needle)));
+  const matches = searchIndex.filter(({ keys }) => keys.some(value => value.includes(needle))).map(({ entry }) => entry);
   const origin = useRef(null);
 
   return <Dialog.Root open={!!lookup} onOpenChange={open => setLookup(open ? { query: '' } : null)}>

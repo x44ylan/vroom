@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Disc, Zap, CheckCircle2, AlertOctagon } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Switch } from './controls/Controls.jsx';
@@ -28,6 +29,12 @@ export default function BrakeSimulator() {
   const lineD = 'M40 30 H120 Q140 30 140 50 V64 H300 Q330 64 330 90';
 
   return (
+    <>
+    <Guide steps={[
+      [isLockupThreshold, t('Increase pedal pressure above 75%.', '把刹车踏板力度调到 75% 以上。')],
+      [isWheelLocked, t('Keep pressure above 75% and turn ABS off.', '保持力度超过 75%，关闭 ABS。')],
+      [isLockupThreshold && absEnabled, t('Keep pressure above 75% and turn ABS back on.', '保持力度超过 75%，重新开启 ABS。')],
+    ]} result={t('ABS pulses brake pressure so the wheel can keep turning.', 'ABS 反复调节制动压力，让车轮保持滚动。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -132,5 +139,6 @@ export default function BrakeSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

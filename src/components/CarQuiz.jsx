@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { QUIZ_KEY } from '../lib/progress.js';
 import { HelpCircle, CheckCircle2, XCircle, RotateCcw, Award } from 'lucide-react';
 import { QUIZ_QUESTIONS } from '../data/carSystems.js';
 import { lessonsZh } from '../data/lessonsZh.js';
@@ -52,11 +53,31 @@ const questionsZh = {
   },
 };
 
+const PASS_SCORE = 4;
+
+function readAttempt() {
+  const attempt = { currentIdx: 0, selectedAnswers: {}, isSubmitted: false };
+  try {
+    const saved = JSON.parse(localStorage.getItem(QUIZ_KEY));
+    if (Number.isInteger(saved?.currentIdx) && QUIZ_QUESTIONS[saved.currentIdx]) attempt.currentIdx = saved.currentIdx;
+    QUIZ_QUESTIONS.forEach(({ options }, idx) => {
+      const answer = saved?.selectedAnswers?.[idx];
+      if (Number.isInteger(answer) && options[answer]) attempt.selectedAnswers[idx] = answer;
+    });
+    attempt.isSubmitted = saved?.isSubmitted === true && Object.keys(attempt.selectedAnswers).length === QUIZ_QUESTIONS.length;
+  } catch { /* Start fresh if storage is blocked or corrupted. */ }
+  return attempt;
+}
+
 export default function CarQuiz({ onComplete }) {
   const { zh, t } = useLanguage();
-  const [currentIdx, setCurrentIdx] = useState(0);
-  const [selectedAnswers, setSelectedAnswers] = useState({});
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const [attempt, setAttempt] = useState(readAttempt);
+  const { currentIdx, selectedAnswers, isSubmitted } = attempt;
+  const setCurrentIdx = index => setAttempt({ ...attempt, currentIdx: index });
+
+  useEffect(() => {
+    try { localStorage.setItem(QUIZ_KEY, JSON.stringify(attempt)); } catch { /* In-memory only. */ }
+  }, [attempt]);
 
   const question = QUIZ_QUESTIONS[currentIdx];
   const translation = questionsZh[question.id];
@@ -66,36 +87,22 @@ export default function CarQuiz({ onComplete }) {
 
   const handleSelect = (optionIdx) => {
     if (selectedAnswers[currentIdx] !== undefined) return;
-    setSelectedAnswers({
-      ...selectedAnswers,
-      [currentIdx]: optionIdx
-    });
+    setAttempt({ ...attempt, selectedAnswers: { ...selectedAnswers, [currentIdx]: optionIdx } });
   };
 
-  const calculateScore = () => {
-    let score = 0;
-    QUIZ_QUESTIONS.forEach((q, idx) => {
-      const chosen = selectedAnswers[idx];
-      if (chosen !== undefined && q.options[chosen]?.isCorrect) {
-        score++;
-      }
-    });
-    return score;
-  };
+  const score = QUIZ_QUESTIONS.filter((q, idx) => q.options[selectedAnswers[idx]]?.isCorrect).length;
 
   const handleFinish = () => {
-    setIsSubmitted(true);
+    setAttempt({ ...attempt, isSubmitted: true });
+    if (score < PASS_SCORE) return;
     onComplete?.();
-    const score = calculateScore();
-    if (score >= 4 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 } });
     }
   };
 
   const handleReset = () => {
-    setSelectedAnswers({});
-    setCurrentIdx(0);
-    setIsSubmitted(false);
+    setAttempt({ currentIdx: 0, selectedAnswers: {}, isSubmitted: false });
   };
 
   const totalAnswered = Object.keys(selectedAnswers).length;
@@ -113,13 +120,13 @@ export default function CarQuiz({ onComplete }) {
               <CardTitle>{t('Five questions about how cars work', '汽车原理五问')}</CardTitle>
               <Badge variant="secondary" className="hidden sm:inline-flex">{t('Review', '复习')}</Badge>
             </div>
-            <CardDescription>{t('Choose an answer to see the explanation. You can open the related lesson without losing your place.', '选好答案就能看到解析。打开相关课程复习时，答题进度会保留。')}</CardDescription>
+            <CardDescription>{t(`Choose an answer to see the explanation. Get at least ${PASS_SCORE} right to pass.`, `选择答案即可查看解析。答对至少 ${PASS_SCORE} 题即可通过。`)}</CardDescription>
           </div>
         </div>
 
         <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
           <span className="text-xs font-mono text-slate-400">
-            {t(`Question ${currentIdx + 1} of ${QUIZ_QUESTIONS.length}`, `第 ${currentIdx + 1} 题，共 ${QUIZ_QUESTIONS.length} 题`)}
+            {isSubmitted ? t('Results', '成绩') : t(`Question ${currentIdx + 1} of ${QUIZ_QUESTIONS.length}`, `第 ${currentIdx + 1} 题，共 ${QUIZ_QUESTIONS.length} 题`)}
           </span>
           <Button size="icon" variant="secondary" onClick={handleReset} title={t('Reset Quiz', '重新开始答题')}>
             <RotateCcw className="w-4 h-4" />
@@ -210,7 +217,7 @@ export default function CarQuiz({ onComplete }) {
                 <p className="text-slate-300">{t('Answer all five questions to see your score. Use the numbered buttons to return to any you skipped.', '答完五道题就能查看成绩。点击题号可以回到跳过的题目。')}</p>
               )}
               <div className="flex gap-2 w-full sm:w-auto">
-                {currentIdx < QUIZ_QUESTIONS.length - 1 ? (
+                {!isAllAnswered && currentIdx < QUIZ_QUESTIONS.length - 1 ? (
                   <Button
                     size="sm"
                     variant="secondary"
@@ -242,10 +249,11 @@ export default function CarQuiz({ onComplete }) {
             <h4 className="text-xl sm:text-2xl font-bold text-white">{t('You have finished the quiz', '你已完成小测！')}</h4>
             <p className="text-xs sm:text-sm text-slate-400">
               {zh ? `共 ${QUIZ_QUESTIONS.length} 题，你答对了 ` : 'You scored '}
-              <span className="text-amber-400 font-bold text-base sm:text-lg">{calculateScore()}</span>
+              <span className="text-amber-400 font-bold text-base sm:text-lg">{score}</span>
               {t(` out of ${QUIZ_QUESTIONS.length}`, ' 题')}
             </p>
 
+            <p role="status">{score >= PASS_SCORE ? t('Passed · Lesson complete', '已通过 · 本课已完成') : t(`Review the missed questions and try again. You need ${PASS_SCORE} correct to pass.`, `请复习错题后再试一次。答对 ${PASS_SCORE} 题即可通过。`)}</p>
             <div className="quiz-review">
               <h3>{t('Review the lessons', '复习课程')}</h3>
               {QUIZ_QUESTIONS.map((item, idx) => <a className="lesson-review-link" key={item.id} href={`#${item.lessonId}`} target="_blank" rel="noopener noreferrer">

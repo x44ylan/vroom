@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { ArrowDownUp, Shield } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Stage, SideWheel, Callout } from './diagram/kit.jsx';
@@ -71,6 +72,12 @@ export default function SuspensionSimulator() {
     : roadBumpType === 'pothole' ? 'M0 268 H210 Q260 296 310 268 H500' : 'M0 268 Q20 260 40 268 T80 268 T120 268 T160 268 T200 268 T240 268 T280 268 T320 268 T360 268 T400 268 T440 268 T480 268';
 
   return (
+    <>
+    <Guide steps={[
+      [roadBumpType === 'speedbump', t('Select Speed bump to move the wheel.', '选择“减速带”，观察车轮的运动。')],
+      [isUnderdamped, t('Lower damping below 35%. Watch the response label.', '把阻尼调到 35% 以下，观察响应提示。')],
+      [damperRate >= 50, t('Raise damping to at least 50% and compare.', '将阻尼调高到至少 50%，对比前后的变化。')],
+    ]} result={t('More damping helps the body settle after a bump.', '增大阻尼能帮助车身在颠簸后更快恢复平稳。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -193,5 +200,6 @@ export default function SuspensionSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

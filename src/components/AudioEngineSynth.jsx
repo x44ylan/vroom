@@ -5,28 +5,20 @@ import { Segmented } from './controls/Controls.jsx';
 import { Button } from './ui/button.jsx';
 import { useLanguage } from '../lib/language.jsx';
 
-export default function AudioEngineSynth() {
+export default function AudioEngineSynth({ rpm, setRpm }) {
   const { zh, t } = useLanguage();
   const [isPlaying, setIsPlaying] = useState(false);
-  const [rpm, setRpm] = useState(1500);
   const [engineType, setEngineType] = useState('2jz');
 
   const audioCtxRef = useRef(null);
   const osc1Ref = useRef(null);
   const osc2Ref = useRef(null);
-  const gainNodeRef = useRef(null);
 
   const cylindersPerRev = engineType === '3sge' ? 2 : engineType === '2jz' ? 3 : 4;
   const fundamentalFreqHz = (rpm / 60) * cylindersPerRev;
 
   useEffect(() => {
-    if (!isPlaying) {
-      if (audioCtxRef.current) {
-        audioCtxRef.current.close().catch(() => {});
-        audioCtxRef.current = null;
-      }
-      return;
-    }
+    if (!isPlaying) return;
 
     const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtxClass) return;
@@ -54,16 +46,14 @@ export default function AudioEngineSynth() {
 
     osc1Ref.current = osc1;
     osc2Ref.current = osc2;
-    gainNodeRef.current = gain;
 
     return () => {
-      try {
-        osc1.stop();
-        osc2.stop();
-        ctx.close();
-      } catch (e) {}
+      audioCtxRef.current = null;
+      osc1.stop();
+      osc2.stop();
+      ctx.close().catch(() => {});
     };
-  }, [isPlaying, engineType]);
+  }, [isPlaying]);
 
   useEffect(() => {
     if (audioCtxRef.current && osc1Ref.current && osc2Ref.current) {
@@ -78,7 +68,7 @@ export default function AudioEngineSynth() {
       <CardHeader className="flex-row items-center justify-between gap-3 p-4 sm:p-5">
         <div>
           <CardTitle>{t('Hear how engine speed changes the sound', '听听发动机的声音如何随转速变化')}</CardTitle>
-          <CardDescription>{t('Turn the sound on, then move the speed slider. This is a synthesized example, not a recording.', '打开声音，然后拖动转速滑块。这里播放的是合成音，并非实车录音。')}</CardDescription>
+          <CardDescription>{t('Both speed sliders control the animation and the synthesized sound. Turn on the sound and try changing the RPM.', '两个转速滑块同时控制动画和合成声效。打开声音，试着改变发动机转速。')}</CardDescription>
         </div>
 
         <Button
@@ -105,7 +95,7 @@ export default function AudioEngineSynth() {
           </div>
           <input
             type="range" aria-label={t('Audio engine speed', '模拟声效的发动机转速')}
-            min="700"
+            min="600"
             max="6500"
             step="100"
             value={rpm}

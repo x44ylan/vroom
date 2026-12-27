@@ -5,6 +5,7 @@ import { loadCar, createStage } from '../three/heroCar.js';
 import { attachBody, buildAddons, RIDE_DROP } from '../three/addons.js';
 import { ADDONS, ADDON_GROUPS, ADDON_BY_ID, ADDON_BY_ID_ZH, BASE_CD, BASE_CLEARANCE, readGarage, saveGarage } from '../data/addons.js';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Check, RotateCcw } from 'lucide-react';
 
 const view = (p, t) => ({ position: new THREE.Vector3(...p), target: new THREE.Vector3(...t) });
@@ -129,7 +130,7 @@ export default function AddonGarage() {
     ro.observe(mount);
     resize();
     let visible = true;
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
+    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); });
     io.observe(mount);
 
     // Tap a fitted part to read about it.
@@ -235,6 +236,13 @@ export default function AddonGarage() {
   const kg = t('kg', '千克');
 
   return (
+    <>
+    <Guide steps={[
+      [fitted.has('wing'), t('Fit the rear wing. Note the change in air resistance.', '装上尾翼，观察空气阻力的变化。')],
+      [fitted.has('roofbox'), t('Add the roof box and compare the drag reading.', '加装车顶行李箱，对比风阻读数。')],
+      [fitted.has('diffuser'), t('Fit the rear diffuser under the bumper.', '在后保险杠下方装上后扩散器。')],
+      [note?.id === 'hitch' && note.other === 'diffuser', t('With the diffuser fitted, add the tow hitch. What comes off?', '装好后扩散器后，加装拖车钩。哪个配件会被拆下？')],
+    ]} result={t('The tow hitch and diffuser need the same space. Only one can stay fitted.', '拖车钩和后扩散器占用同一空间，只能保留其中一个。')} />
     <section className="garage" aria-label={t('Add-on garage', '改装车库')}>
       <div className="chassis-stage garage-stage">
         {status === 'failed'
@@ -281,5 +289,6 @@ export default function AddonGarage() {
         {fitted.size > 0 && <button type="button" className="garage-reset" onClick={reset}><RotateCcw size={14} aria-hidden="true" />{t('Back to stock', '恢复原厂')}</button>}
       </div>
     </section>
+    </>
   );
 }

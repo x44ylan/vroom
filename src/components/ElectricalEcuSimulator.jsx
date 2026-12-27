@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Cpu, AlertTriangle, ShieldCheck, Radio } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Segmented } from './controls/Controls.jsx';
@@ -53,6 +54,11 @@ export default function ElectricalEcuSimulator() {
   const bus = 'M20 156 H480';
 
   return (
+    <>
+    <Guide steps={[
+      [activeFault === 'misfire', t('Select Misfire. Which cylinder does the code identify?', '选择“失火”。故障码指向哪个气缸？')],
+      [activeFault === 'none', t('P0302 points to cylinder 2. Select No fault to reset the example.', 'P0302 指向 2 缸。选择“无故障”以重置示例。')],
+    ]} result={t('The code identifies a misfire. Finding the cause takes further checks.', '故障码表明发生了失火。要确定原因，还需进一步检查。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -138,5 +144,6 @@ export default function ElectricalEcuSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

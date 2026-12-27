@@ -268,7 +268,7 @@ function buildWheel(mats) {
     const a = (i / 5) * Math.PI * 2;
     const spoke = new THREE.Mesh(new RoundedBoxGeometry(0.02, 0.17, 0.04, 2, 0.008), mats.rim);
     spoke.position.set(0.075, Math.cos(a) * 0.13, Math.sin(a) * 0.13);
-    spoke.rotation.x = -a;
+    spoke.rotation.x = a;
     g.add(spoke);
   }
   return g;
@@ -383,7 +383,7 @@ export function buildCar() {
     root.add(part);
   }
   // Highlighting needs per-part materials so lighting one part leaves the others alone.
-  for (const name of ['engine', 'transmission', 'driveshaft', 'differential', 'suspension', 'brakes', 'exhaust']) {
+  for (const name of ['engine', 'transmission', 'driveshaft', 'differential', 'suspension', 'brakes', 'exhaust', 'wheels', 'structure']) {
     const cache = new Map();
     parts[name].traverse(o => {
       if (!o.isMesh) return;

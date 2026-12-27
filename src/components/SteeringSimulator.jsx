@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 import { Compass, Sparkles } from 'lucide-react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from './ui/card.jsx';
 import { Stage, Callout } from './diagram/kit.jsx';
@@ -12,20 +13,25 @@ export default function SteeringSimulator() {
 
   const absAngle = Math.abs(steeringAngle);
   const insideWheelAngle = absAngle * 1.25;
-  const outsideWheelAngle = absAngle * 0.85;
-
-  const leftWheelVisual = steeringAngle < 0 ? -insideWheelAngle : -outsideWheelAngle;
-  const rightWheelVisual = steeringAngle < 0 ? -outsideWheelAngle : -insideWheelAngle;
 
   // Front axle seen from above. Turning centre lies on the rear axle line.
   const wheelbase = 210, half = 120, cx = 250, frontY = 90;
-  const rackShift = steeringAngle * 1.4;
+  const rackShift = -steeringAngle * 1.4;
   const dir = Math.sign(steeringAngle) || 1;
   const innerA = (insideWheelAngle * Math.PI) / 180;
-  const turnX = cx - dir * half + dir * (wheelbase / Math.tan(Math.max(innerA, 0.01)));
+  const innerRadius = wheelbase / Math.tan(innerA);
+  const turnX = cx + dir * (half + innerRadius);
+  const outsideWheelAngle = Math.atan(wheelbase / (innerRadius + 2 * half)) * 180 / Math.PI;
+  const leftWheelVisual = dir * (steeringAngle < 0 ? insideWheelAngle : outsideWheelAngle);
+  const rightWheelVisual = dir * (steeringAngle < 0 ? outsideWheelAngle : insideWheelAngle);
   const showCentre = absAngle > 3;
 
   return (
+    <>
+    <Guide steps={[
+      [steeringAngle <= -15, t('Steer left to −15° or farther. Compare both front wheels.', '向左转至 −15° 或更大幅度，比较两个前轮的转角。')],
+      [steeringAngle === 0, t('Choose Centre steering to straighten both wheels.', '选择“回正方向”，让两个前轮回正。')],
+    ]} result={t('In a left turn the left wheel follows a tighter curve, so it turns more.', '左转时，左轮行驶的弧线半径更小，因此转角更大。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -103,7 +109,7 @@ export default function SteeringSimulator() {
 
           <div className="w-full mt-4 p-3 rounded-xl bg-slate-950/60 border border-slate-800">
             <div className="flex justify-between text-xs mb-2">
-              <span className="text-slate-400">{t('Steering rack angle:', '转向齿条角度：')}</span>
+              <span className="text-slate-400">{t('Steering angle:', '转向角：')}</span>
               <span className="text-teal-400 font-mono font-bold">{steeringAngle}°</span>
             </div>
             <input
@@ -131,5 +137,6 @@ export default function SteeringSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

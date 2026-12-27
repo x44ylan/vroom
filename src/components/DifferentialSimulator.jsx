@@ -6,6 +6,7 @@ import { Button } from './ui/button.jsx';
 import { Badge } from './ui/badge.jsx';
 import { Stage, Gear, Callout, SideWheel, Arrow, useClock } from './diagram/kit.jsx';
 import { useLanguage } from '../lib/language.jsx';
+import Guide from './Guide.jsx';
 
 export default function DifferentialSimulator() {
   const { zh, t } = useLanguage();
@@ -32,6 +33,11 @@ export default function DifferentialSimulator() {
   const directions = { left: t('Turn left', '左转'), straight: t('Straight', '直行'), right: t('Turn right', '右转') };
 
   return (
+    <>
+    <Guide steps={[
+      [turnDirection === 'left', t('Choose Turn left. Which wheel spins faster?', '选择左转。哪边的车轮转得更快？')],
+      [turnDirection === 'right', t('Now choose Turn right and watch the speeds swap.', '现在选择右转，观察两侧车轮转速的变化。')],
+    ]} result={t('The faster wheel is always on the outside of the bend.', '转得更快的车轮始终在弯道外侧。')} />
     <Card className="w-full">
       <CardHeader className="flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -119,5 +125,6 @@ export default function DifferentialSimulator() {
         </div>
       </CardContent>
     </Card>
+    </>
   );
 }

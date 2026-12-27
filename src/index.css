@@ -226,9 +226,13 @@ details[open] > summary::after { transform: translateY(2px) rotate(-135deg); }
 .language-switch { min-width: 42px; min-height: 40px; padding: 0 8px; border-radius: var(--radius-sm); font-size: 14px; font-weight: 550; }
 .language-switch:hover { background: var(--surface-2); }
 .progress-key { margin-top: 16px; color: var(--muted); font-size: 14px; }
-.guide-controls { display: flex; align-items: center; gap: 16px; margin-bottom: -8px; }
-.guide-controls button { min-height: 40px; font-size: 14px; font-weight: 600; }
-.guide-controls button:not(:last-child) { color: var(--muted); }
+.simulation-content:has(> .guide) { margin-top: 20px; }
+.simulation-content .lesson-tip.guide { display: flex; align-items: center; gap: 12px; margin: 0; padding-block: 8px; background: var(--bg); align-self: start; }
+.guide button { margin-left: auto; min-height: 44px; font-size: 14px; font-weight: 600; flex: none; }
+@media (min-height: 680px) {
+  .guide { position: sticky; top: 56px; z-index: 10; }
+  .simulation-content:has(> .guide) :is(input, button) { scroll-margin-top: 112px; }
+}
 .inline-term { display: inline; font: inherit; color: var(--text); text-decoration: underline dotted var(--muted); text-underline-offset: .22em; }
 .inline-term:hover { text-decoration-style: solid; }
 .term-list dt small { display: block; font-size: 13px; color: var(--muted); font-weight: 400; }
