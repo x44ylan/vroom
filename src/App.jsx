@@ -362,7 +362,7 @@ export default function App() {
     <header className="app-header">
       <div className="app-header-inner">
         <a href="#" className="brand" aria-label={t('Vroom home', 'Vroom 首页')} onClick={event => { event.preventDefault(); selectTopic(HOME); }}>
-          <img className="brand-mark" src="/vroom-mark.svg?v=4" width="32" height="32" alt="" aria-hidden="true" />Vroom
+          <img className="brand-mark" src={`${import.meta.env.BASE_URL}vroom-mark.svg?v=4`} width="32" height="32" alt="" aria-hidden="true" />Vroom
         </a>
         {!isHome && <span className="header-lesson" aria-hidden="true">{active.label}</span>}
         <div className="header-actions">
