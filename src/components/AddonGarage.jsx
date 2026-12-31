@@ -6,7 +6,7 @@ import { attachBody, buildAddons, RIDE_DROP } from '../three/addons.js';
 import { ADDONS, ADDON_GROUPS, ADDON_BY_ID, ADDON_BY_ID_ZH, BASE_CD, BASE_CLEARANCE, readGarage, saveGarage } from '../data/addons.js';
 import { useLanguage } from '../lib/language.jsx';
 import Guide from './Guide.jsx';
-import { Check, RotateCcw } from 'lucide-react';
+import { Check } from 'lucide-react';
 
 const view = (p, t) => ({ position: new THREE.Vector3(...p), target: new THREE.Vector3(...t) });
 // A camera angle that shows where each add-on goes.
@@ -286,7 +286,7 @@ export default function AddonGarage() {
           <div className="part-detail-heading"><h3>{t('Stock car', '原厂车')}</h3></div>
           <p>{t('Choose an add-on to fit it. Each one helps with something and costs something else, and the numbers on the car show the trade.', '选择配件即可安装。每种配件各有利弊，观察车旁的数值，看看加装后有哪些变化。')}</p>
         </>}
-        {fitted.size > 0 && <button type="button" className="garage-reset" onClick={reset}><RotateCcw size={14} aria-hidden="true" />{t('Back to stock', '恢复原厂')}</button>}
+        {fitted.size > 0 && <button type="button" className="garage-reset" onClick={reset}>{t('Back to stock', '恢复原厂')}</button>}
       </div>
     </section>
     </>

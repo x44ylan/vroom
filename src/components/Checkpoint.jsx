@@ -1,5 +1,5 @@
 import React, { useId, useRef, useState } from 'react';
-import { Check, RotateCcw, X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { checkpoints } from '../data/checkpoints.js';
 import { useLanguage } from '../lib/language.jsx';
 import './checkpoint.css';
@@ -63,7 +63,7 @@ function Question({ item, completed, onComplete }) {
         </p>}
       </div>
       {solved && <button className="checkpoint-retry" type="button" onClick={retry}>
-        <RotateCcw size={14} aria-hidden="true" />{t('Retake checkpoint', '重新自测')}
+        {t('Retake checkpoint', '重新自测')}
       </button>}
     </section>
   );

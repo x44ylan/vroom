@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, X, CarFront, Cog, Fan, Settings2, Split, Disc3, Navigation2, ArrowDownUp, Thermometer, Wind, Cpu, Zap, GraduationCap, Wrench, CircleDot, Check, RotateCcw, Keyboard } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Menu, X, CarFront, Cog, Fan, Settings2, Split, Disc3, Navigation2, ArrowDownUp, Thermometer, Wind, Cpu, Zap, GraduationCap, Wrench, CircleDot, Check, Keyboard, Languages } from 'lucide-react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { LessonVocabulary, Terminology, TermText, useTermLanguage } from './components/Terminology.jsx';
 import Checkpoint from './components/Checkpoint.jsx';
@@ -113,7 +113,7 @@ function Landing({ onSelect, mobile, visited, completed }) {
           <p>{explored}<span>{t(`${finished} completed`, `已完成 ${finished} 课`)}</span></p>
         </div>}
         {!mobile && <div className="hero-actions">
-          <button className="button button-primary" title={resume?.label} onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue', '继续学习') : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习')} <ArrowRight size={16} aria-hidden="true" /></button>
+          <button className="button button-primary" title={resume?.label} onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue', '继续学习') : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习')}</button>
           <a className="button button-secondary" href="#lessons">{t('See all lessons', '查看全部课程')}</a>
         </div>}
       </div>
@@ -169,8 +169,8 @@ function Landing({ onSelect, mobile, visited, completed }) {
 
     {(!mobile || started) && <section className="closing" aria-labelledby="closing-title">
       <h2 id="closing-title">{complete ? t('You have completed every lesson.', '你已完成全部课程。') : t('Ready to look under the hood?', '准备好打开引擎盖了吗？')}</h2>
-      {!mobile && <button className="button button-primary" onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue where you left off', '继续上次的课程') : complete ? t('Review from lesson 01', '从第一课复习') : t('Start with lesson 01', '从第一课开始')} <ArrowRight size={16} aria-hidden="true" /></button>}
-      {started && <button className="progress-reset" onClick={clearProgress}><RotateCcw size={14} aria-hidden="true" />{t('Reset progress', '重置学习进度')}</button>}
+      {!mobile && <button className="button button-primary" onClick={() => onSelect(resume?.id || 'chassis')}>{resume ? t('Continue where you left off', '继续上次的课程') : complete ? t('Review from lesson 01', '从第一课复习') : t('Start with lesson 01', '从第一课开始')}</button>}
+      {started && <button className="progress-reset" onClick={clearProgress}>{t('Reset progress', '重置学习进度')}</button>}
     </section>}
   </>;
 }
@@ -228,21 +228,24 @@ function MobileDock({ isHome, index, active, onSelect, menu, visited, completed 
   const { TOPICS, t } = useCourse();
   if (isHome) {
     const { resume: last, complete } = courseProgress(TOPICS, visited, completed);
+    const label = last ? t(`Continue: ${last.label}`, `继续学习：${last.label}`) : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习');
     return <nav className="mobile-dock" aria-label={t('Lesson controls', '课程导航')}>
       {menu}
-      <button className="dock-primary" onClick={() => onSelect(last?.id || 'chassis')}>
-        {last ? <span><small>{t('Continue', '继续学习')}</small>{last.label}</span> : complete ? t('Review lessons', '复习课程') : t('Start learning', '开始学习')}<ArrowRight size={18} aria-hidden="true" />
+      <button className="dock-primary" aria-label={label} title={label} onClick={() => onSelect(last?.id || 'chassis')}>
+        <ArrowRight size={18} aria-hidden="true" />
       </button>
     </nav>;
   }
   const prev = TOPICS[index - 1], next = TOPICS[index + 1];
+  const previousLabel = prev ? t(`Previous topic: ${prev.label}`, `上一课：${prev.label}`) : t('Back to home', '返回首页');
+  const nextLabel = next ? t(`Next topic: ${next.label}`, `下一课：${next.label}`) : t('Back to overview', '返回总览');
   return <nav className="mobile-dock" aria-label={t('Topic sequence', '课程顺序')}>
-    <button className="dock-step" aria-label={prev ? t(`Previous topic: ${prev.label}`, `上一课：${prev.label}`) : t('Back to home', '返回首页')} onClick={() => onSelect(prev?.id || HOME)}>
-      <ArrowLeft size={20} aria-hidden="true" />
+    <button className="dock-step" aria-label={previousLabel} title={previousLabel} onClick={() => onSelect(prev?.id || HOME)}>
+      <ArrowLeft size={18} aria-hidden="true" />
     </button>
     {menu}
-    <button className="dock-step dock-next" aria-label={next ? t(`Next topic: ${next.label}`, `下一课：${next.label}`) : t('Back to overview', '返回总览')} onClick={() => onSelect(next?.id || HOME)}>
-      <span>{next ? t('Next', '下一课') : t('Done', '完成')}</span><ArrowRight size={20} aria-hidden="true" />
+    <button className="dock-step dock-next" aria-label={nextLabel} title={nextLabel} onClick={() => onSelect(next?.id || HOME)}>
+      <ArrowRight size={18} aria-hidden="true" />
     </button>
   </nav>;
 }
@@ -352,9 +355,8 @@ export default function App() {
 
   const Simulator = active?.component;
   const lessonsMenu = <LessonsMenu open={menuOpen} onOpenChange={setMenuOpen} active={activeTab} onSelect={selectTopic} focusAfterClose={focusAfterClose} mobile={mobile} visited={visited} completed={completed}
-    trigger={<Dialog.Trigger className={mobile ? 'dock-menu' : 'menu-button'} aria-label={t('Toggle Navigation Menu', '打开课程目录')}>
-      <Menu size={mobile ? 18 : 16} aria-hidden="true" />
-      {mobile && !isHome ? <span><small>{active.number} {t('of', '/')} {TOPICS.length}</small>{active.label}</span> : t('Lessons', '课程')}
+    trigger={<Dialog.Trigger className={`icon-button ${mobile ? 'dock-menu' : 'menu-button'}`} aria-label={t('Toggle Navigation Menu', '打开课程目录')} title={t('Lessons', '课程')}>
+      <Menu size={18} aria-hidden="true" />
     </Dialog.Trigger>} />;
 
   return <div className={`app-shell ${isHome ? 'is-home' : 'is-lesson'} ${mobile ? 'is-mobile' : 'is-desktop'}`}>
@@ -368,8 +370,8 @@ export default function App() {
         <div className="header-actions">
           {!isHome && <span className="header-progress" aria-label={t(`Lesson ${index + 1} of ${TOPICS.length}`, `第 ${index+1} 课，共 ${TOPICS.length} 课`)}>{active.number}<span> / {TOPICS.length}</span></span>}
           <Terminology preferences={termPreferences} mobile={mobile} lookup={lookup} setLookup={setLookup} />
-          <button className="language-switch" lang={zh ? 'en' : 'zh-Hans'} aria-label={t('切换到中文', 'Switch to English')} onClick={() => setZh(!zh)}>{t('中文', 'EN')}</button>
-          {!mobile && <button className="icon-button shortcuts-button" aria-label={t('Keyboard shortcuts', '键盘快捷键')} title={t('Keyboard shortcuts (?)', '键盘快捷键 (?)')} onClick={() => setShortcutsOpen(true)}><Keyboard size={16} aria-hidden="true" /></button>}
+          <button className="icon-button language-switch" aria-label={t('切换到中文', 'Switch to English')} title={t('切换到中文', 'Switch to English')} onClick={() => setZh(!zh)}><Languages size={18} aria-hidden="true" /></button>
+          {!mobile && <button className="icon-button shortcuts-button" aria-label={t('Keyboard shortcuts', '键盘快捷键')} title={t('Keyboard shortcuts (?)', '键盘快捷键 (?)')} onClick={() => setShortcutsOpen(true)}><Keyboard size={18} aria-hidden="true" /></button>}
           {!mobile && lessonsMenu}
         </div>
       </div>
@@ -404,9 +406,9 @@ export default function App() {
 
         {!mobile && <nav className="topic-pagination" aria-label={t('Topic sequence', '课程顺序')}>
           {index > 0
-            ? <button className="pager pager-previous" aria-label={`${t('Previous topic: ', '上一课：')}${TOPICS[index - 1].label}`} onClick={() => selectTopic(TOPICS[index - 1].id)}><ArrowLeft size={18} aria-hidden="true" /><span><small>{t('Previous', '上一课')}</small>{TOPICS[index - 1].label}</span></button>
-            : <button className="pager pager-previous" aria-label={t('Back to home', '返回首页')} onClick={() => selectTopic(HOME)}><ArrowLeft size={18} aria-hidden="true" /><span><small>{t('Back', '返回')}</small>{t('Home', '首页')}</span></button>}
-          <button className="pager pager-next" aria-label={index === TOPICS.length - 1 ? t('Back to overview', '返回总览') : `${t('Next topic: ', '下一课：')}${TOPICS[index + 1].label}`} onClick={() => selectTopic(TOPICS[index + 1]?.id || HOME)}><span><small>{index === TOPICS.length - 1 ? t('Finished', '完成') : t('Next', '下一课')}</small>{TOPICS[index + 1]?.label || t('Back to overview', '返回总览')}</span><ArrowRight size={18} aria-hidden="true" /></button>
+            ? <button className="pager pager-previous" aria-label={`${t('Previous topic: ', '上一课：')}${TOPICS[index - 1].label}`} onClick={() => selectTopic(TOPICS[index - 1].id)}><span><small>{t('Previous', '上一课')}</small>{TOPICS[index - 1].label}</span></button>
+            : <button className="pager pager-previous" aria-label={t('Back to home', '返回首页')} onClick={() => selectTopic(HOME)}><span><small>{t('Back', '返回')}</small>{t('Home', '首页')}</span></button>}
+          <button className="pager pager-next" aria-label={index === TOPICS.length - 1 ? t('Back to overview', '返回总览') : `${t('Next topic: ', '下一课：')}${TOPICS[index + 1].label}`} onClick={() => selectTopic(TOPICS[index + 1]?.id || HOME)}><span><small>{index === TOPICS.length - 1 ? t('Finished', '完成') : t('Next', '下一课')}</small>{TOPICS[index + 1]?.label || t('Back to overview', '返回总览')}</span></button>
         </nav>}
       </article>}
     </main>

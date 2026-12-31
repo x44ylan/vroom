@@ -92,22 +92,23 @@ export default function EngineSimulator() {
 
         <div className="flex items-center gap-1.5">
           <Button
-            size="sm"
-            variant={isPlaying ? "secondary" : "default"}
+            size="icon"
+            variant="secondary"
             onClick={() => setIsPlaying(!isPlaying)}
+            aria-label={isPlaying ? t('Pause', '暂停') : t('Start', '开始')}
+            title={isPlaying ? t('Pause', '暂停') : t('Start', '开始')}
           >
-            {isPlaying ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-            <span>{isPlaying ? t('Pause', '暂停') : t('Start', '开始')}</span>
+            {isPlaying ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
           </Button>
 
           <Button
             size="icon"
-            variant="outline"
+            variant="secondary"
             onClick={() => { setCycleAngle(0); setRpm(1200); setCompared(false); }}
             aria-label={t('Reset engine', '重置发动机')}
-            title={t('Reset', '重置')}
+            title={t('Reset engine', '重置发动机')}
           >
-            <RefreshCw className="w-3.5 h-3.5" />
+            <RefreshCw size={18} aria-hidden="true" />
           </Button>
         </div>
       </CardHeader>

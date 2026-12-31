@@ -10,13 +10,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 13px;
+  font-size: var(--type-caption);
   font-weight: 500;
 }
 
 .checkpoint-top { justify-content: space-between; flex-wrap: wrap; }
 .checkpoint-top span, .checkpoint-retry { color: var(--muted); }
-.checkpoint-question { margin: 8px 0 16px; font-size: 17px; font-weight: 500; letter-spacing: -.01em; line-height: 1.5; }
+.checkpoint-question { margin: 8px 0 16px; font-size: var(--type-subhead); font-weight: 500; letter-spacing: -.01em; line-height: 1.5; }
 .checkpoint-options { display: grid; gap: 6px; }
 
 .checkpoint-options button {
@@ -30,17 +30,17 @@
   border-radius: var(--radius);
   background: var(--surface-2);
   text-align: left;
-  font-size: 15px;
+  font-size: var(--type-body);
   line-height: 1.45;
   transition: background-color 150ms ease;
 }
 
-.checkpoint-letter { font: 13px var(--font-mono); text-align: center; color: var(--muted); }
+.checkpoint-letter { font-family: var(--font-mono); font-size: var(--type-caption); text-align: center; color: var(--muted); }
 .checkpoint-options [aria-disabled='true'] { cursor: default; color: var(--muted); }
 .checkpoint-options [aria-pressed='true'] { border: 1px dashed var(--muted); }
 .checkpoint-options [aria-pressed='true'][aria-disabled='true'] { color: var(--accent-ink); background: var(--accent); border-color: transparent; }
 .checkpoint-options [aria-pressed='true'] .checkpoint-letter { color: inherit; }
-.checkpoint-feedback p { margin-top: 14px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.checkpoint-feedback p { margin-top: 14px; font-size: var(--type-body); line-height: 1.6; color: var(--muted); }
 .checkpoint-feedback strong { font-weight: 600; color: var(--text); }
 .checkpoint-retry { min-height: 44px; margin: 4px 0 -10px; }
 

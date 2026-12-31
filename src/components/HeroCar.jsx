@@ -192,14 +192,14 @@ export default function HeroCar() {
         <span>Lexus IS300{fitted.length > 0 && t(' · My build', ' · 我的改装')}</span>
         {state === 'ready' && <>
           <button aria-label={t('Car lights', '车灯')} title={lights ? t('Turn lights off', '关闭车灯') : t('Turn lights on', '打开车灯')} aria-pressed={lights} onClick={() => setLights(!lights)}>
-            <Lightbulb size={17} aria-hidden="true" />
+            <Lightbulb size={18} aria-hidden="true" />
           </button>
           <button aria-label={rotating ? t('Pause rotation', '暂停旋转') : t('Start rotation', '开始旋转')} title={rotating ? t('Pause rotation', '暂停旋转') : t('Start rotation', '开始旋转')} onClick={() => setRotating(!rotating)}>
-            {rotating ? <Pause size={16} aria-hidden="true" /> : <Play size={16} aria-hidden="true" />}
+            {rotating ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
           </button>
         </>}
       </div>
-      {state === 'ready' && <span className="hero-drag-hint"><MoveHorizontal size={15} aria-hidden="true" /> {t('Drag to rotate', '拖动旋转')}</span>}
+      {state === 'ready' && <span className="hero-drag-hint"><MoveHorizontal size={16} aria-hidden="true" /> {t('Drag to rotate', '拖动旋转')}</span>}
     </div>
   );
 }

@@ -17,7 +17,7 @@ test('visits alone cannot finish the course and Continue skips a passed checkpoi
   await page.locator('.brand').click();
   await expect(progress).toHaveAttribute('aria-valuenow', '1');
   await page.setViewportSize({ width: 360, height: 740 });
-  await expect(page.locator('.dock-primary')).toContainText('Turbocharger');
+  await expect(page.locator('.dock-primary')).toHaveAttribute('aria-label', 'Continue: Turbocharger');
   await page.locator('.dock-primary').click();
   await expect(page).toHaveURL(/#turbo$/);
 });
@@ -76,7 +76,7 @@ test('engine and sound share RPM; glossary aliases use the site language for con
   await dialog.getByRole('button', { name: '中文', exact: true }).click();
   await expect(dialog.getByRole('status')).toHaveText('1 term');
   await page.keyboard.press('Escape');
-  await expect(page.locator('.term-trigger')).toHaveText('Terminology');
+  await expect(page.locator('.term-trigger')).toHaveAttribute('aria-label', 'Terminology / 汽车术语');
 });
 
 test('exercise progress follows model controls and survives translation on a phone', async ({ page }) => {
@@ -142,6 +142,46 @@ test('exploded chassis moves the label and the power path includes the wheels', 
   await expect(label).toContainText('The rear wheels receive power');
   await page.locator('.part-picker').getByRole('button', { name: 'Structure' }).click();
   await expect(label).toContainText('Along both sides of the floor');
+});
+
+test('uses one type scale and icon-only action controls on desktop and phone', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await expect(page.locator('.hero-car-ready')).toBeVisible({ timeout: 30000 });
+  const homeSizes = await page.evaluate(() => Object.fromEntries(Object.entries({
+    eyebrow: '.eyebrow', lede: '.hero-lede', button: '.button-primary', brand: '.brand',
+  }).map(([key, selector]) => [key, getComputedStyle(document.querySelector(selector)).fontSize])));
+  expect(homeSizes).toEqual({ eyebrow: '12px', lede: '18px', button: '14px', brand: '16px' });
+  const checkIcons = async (selector, size) => {
+    const controls = page.locator(selector).filter({ visible: true });
+    expect(await controls.count()).toBeGreaterThan(0);
+    for (const control of await controls.all()) {
+      expect((await control.innerText()).trim()).toBe('');
+      expect(await control.getAttribute('aria-label')).toBeTruthy();
+      const box = await control.boundingBox();
+      expect(box.width).toBe(size);
+      expect(box.height).toBe(size);
+      expect(await control.locator('svg').first().evaluate(el => el.getBoundingClientRect().width)).toBe(18);
+    }
+  };
+  await checkIcons('.icon-button, .hero-toolbar button', 40);
+
+  await page.goto('/#engine');
+  await expect(page.locator('.simulation-content [data-slot="card-title"]').first()).toBeVisible();
+  await checkIcons('.simulation-content [data-slot="button"]:has(> svg:only-child)', 40);
+  const lessonSizes = await page.evaluate(() => Object.fromEntries(Object.entries({
+    lede: '.lesson-lede', title: '[data-slot="card-title"]', copy: '[data-slot="card-description"]', checkpoint: '.checkpoint-question', answer: '.checkpoint-options button',
+  }).map(([key, selector]) => [key, getComputedStyle(document.querySelector(selector)).fontSize])));
+  expect(lessonSizes).toEqual({ lede: '18px', title: '20px', copy: '16px', checkpoint: '18px', answer: '16px' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.mobile-dock')).toBeVisible();
+  await checkIcons('.app-header .icon-button', 44);
+  expect(await page.locator('.mobile-dock button').evaluateAll(nodes => nodes.every(button => {
+    const icon = button.querySelector('svg');
+    return !button.innerText.trim() && button.getAttribute('aria-label') && icon && Math.round(icon.getBoundingClientRect().width) === 18;
+  }))).toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
 test('switch languages, open an inline term, search pinyin and finish a checkpoint', async ({ page }) => {

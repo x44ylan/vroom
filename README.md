@@ -135,8 +135,11 @@ mobile overview, and mobile engine screenshots are generated under
 
 The beginner lessons use plain-language introductions, exercises with expected results,
 and expandable definitions. The quiz checks five ideas from the lessons and opens review
-links in a separate tab so the learner keeps their answers. Reading text is at least 16px;
-compact labels stay separate from the explanations. The engine animation is deliberately
+links in a separate tab so the learner keeps their answers. Interface typography uses a
+shared 12 / 14 / 16 / 18 / 20px scale with separate display headings. Action toolbars
+use icon-only controls with consistent 18px icons, 40px targets on desktop, 44px on touch,
+and accessible names plus tooltips. Reading text is at least 16px; compact labels stay
+separate from the explanations. The engine animation is deliberately
 slowed down and follows the labeled four-stroke sequence. The models illustrate concepts
 rather than predict the performance of a particular car.
 

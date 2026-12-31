@@ -577,9 +577,9 @@ export default function ChassisViewer3D() {
         </>}
         <div className="viewer-dock viewer-dock-top">
           <div className="viewer-toggles" role="group" aria-label={t('Model controls', '模型控制')}>
-            <button disabled={webglUnavailable} aria-pressed={isRotating} onClick={() => setIsRotating(!isRotating)}><RotateCw size={15} aria-hidden="true" />{t('Auto-rotate', '自动旋转')}</button>
-            <button disabled={webglUnavailable} aria-pressed={explodedView} onClick={() => setExplodedView(!explodedView)}><Layers size={15} aria-hidden="true" />{t('Exploded view', '分解视图')}</button>
-            <button disabled={webglUnavailable} aria-pressed={bodyVisible} onClick={() => setBodyVisible(!bodyVisible)}><Eye size={15} aria-hidden="true" />{t('Body', '车身')}</button>
+            <button disabled={webglUnavailable} aria-pressed={isRotating} aria-label={t('Auto-rotate', '自动旋转')} title={t('Auto-rotate', '自动旋转')} onClick={() => setIsRotating(!isRotating)}><RotateCw size={18} aria-hidden="true" /></button>
+            <button disabled={webglUnavailable} aria-pressed={explodedView} aria-label={t('Exploded view', '分解视图')} title={t('Exploded view', '分解视图')} onClick={() => setExplodedView(!explodedView)}><Layers size={18} aria-hidden="true" /></button>
+            <button disabled={webglUnavailable} aria-pressed={bodyVisible} aria-label={t('Body', '车身')} title={t('Body', '车身')} onClick={() => setBodyVisible(!bodyVisible)}><Eye size={18} aria-hidden="true" /></button>
           </div>
         </div>
         {!webglUnavailable && <div className="viewer-dock viewer-dock-bottom">

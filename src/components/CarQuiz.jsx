@@ -128,7 +128,7 @@ export default function CarQuiz({ onComplete }) {
           <span className="text-xs font-mono text-slate-400">
             {isSubmitted ? t('Results', '成绩') : t(`Question ${currentIdx + 1} of ${QUIZ_QUESTIONS.length}`, `第 ${currentIdx + 1} 题，共 ${QUIZ_QUESTIONS.length} 题`)}
           </span>
-          <Button size="icon" variant="secondary" onClick={handleReset} title={t('Reset Quiz', '重新开始答题')}>
+          <Button size="icon" variant="secondary" onClick={handleReset} aria-label={t('Reset Quiz', '重新开始答题')} title={t('Reset Quiz', '重新开始答题')}>
             <RotateCcw className="w-4 h-4" />
           </Button>
         </div>
@@ -246,10 +246,10 @@ export default function CarQuiz({ onComplete }) {
             <div className="inline-flex p-3 rounded-full bg-indigo-500/10 border border-indigo-500/30 text-indigo-400 mb-2">
               <Award className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
-            <h4 className="text-xl sm:text-2xl font-bold text-white">{t('You have finished the quiz', '你已完成小测！')}</h4>
+            <h4 className="quiz-result-title font-bold text-white">{t('You have finished the quiz', '你已完成小测！')}</h4>
             <p className="text-xs sm:text-sm text-slate-400">
               {zh ? `共 ${QUIZ_QUESTIONS.length} 题，你答对了 ` : 'You scored '}
-              <span className="text-amber-400 font-bold text-base sm:text-lg">{score}</span>
+              <span className="quiz-result-score text-amber-400 font-bold">{score}</span>
               {t(` out of ${QUIZ_QUESTIONS.length}`, ' 题')}
             </p>
 

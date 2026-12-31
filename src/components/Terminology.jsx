@@ -99,8 +99,8 @@ export function Terminology({ preferences, mobile, lookup, setLookup }) {
   const origin = useRef(null);
 
   return <Dialog.Root open={!!lookup} onOpenChange={open => setLookup(open ? { query: '' } : null)}>
-    <Dialog.Trigger className="term-trigger" aria-label="Terminology / 汽车术语">
-      <BookOpen size={17} aria-hidden="true" />{zh ? '术语' : mobile ? 'Terms' : 'Terminology'}
+    <Dialog.Trigger className="icon-button term-trigger" aria-label="Terminology / 汽车术语" title={zh ? '术语' : 'Terminology'}>
+      <BookOpen size={18} aria-hidden="true" />
     </Dialog.Trigger>
     <Dialog.Portal>
       <Dialog.Overlay className="menu-overlay" />
@@ -115,10 +115,10 @@ export function Terminology({ preferences, mobile, lookup, setLookup }) {
         <div className="term-controls">
           <div className="menu-heading">
             <Dialog.Title ref={heading} tabIndex={-1}>Terminology <span lang="zh-Hans">汽车术语</span></Dialog.Title>
-            <Dialog.Close className="icon-button" aria-label="Close terminology / 关闭"><X size={19} /></Dialog.Close>
+            <Dialog.Close className="icon-button" aria-label="Close terminology / 关闭"><X size={18} /></Dialog.Close>
           </div>
           <Dialog.Description className="sr-only">Search in English or Chinese. 支持中英文搜索。</Dialog.Description>
-          <label className="term-search"><Search size={17} aria-hidden="true" />
+          <label className="term-search"><Search size={18} aria-hidden="true" />
             <input ref={search} type="search" value={query} onChange={event => setQuery(event.target.value)}
               aria-label="Search terms / 搜索术语" placeholder="Search terms · 搜索术语" />
           </label>

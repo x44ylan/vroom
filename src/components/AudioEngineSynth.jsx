@@ -72,12 +72,13 @@ export default function AudioEngineSynth({ rpm, setRpm }) {
         </div>
 
         <Button
-          size="sm"
-          variant={isPlaying ? "destructive" : "secondary"}
+          size="icon"
+          variant="secondary"
           onClick={() => setIsPlaying(!isPlaying)}
+          aria-label={isPlaying ? t('Mute', '静音') : t('Play engine sound', '播放发动机声音')}
+          title={isPlaying ? t('Mute', '静音') : t('Play engine sound', '播放发动机声音')}
         >
-          {isPlaying ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
-          <span>{isPlaying ? t('Mute', '静音') : t('Play engine sound', '播放发动机声音')}</span>
+          {isPlaying ? <VolumeX size={18} aria-hidden="true" /> : <Volume2 size={18} aria-hidden="true" />}
         </Button>
       </CardHeader>
 

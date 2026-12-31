@@ -19,10 +19,10 @@ test.describe('Vroom lessons', () => {
     await expect(page.locator('text=The four engine strokes')).toBeVisible();
     await expect(page.locator('text=Hear how engine speed changes the sound')).toBeVisible();
     
-    const audioBtn = page.locator('button:has-text("Play engine sound")');
+    const audioBtn = page.getByRole('button', { name: 'Play engine sound', exact: true });
     await expect(audioBtn).toBeVisible();
     await audioBtn.click();
-    await expect(page.locator('button:has-text("Mute")')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Mute', exact: true })).toBeVisible();
   });
 
   test('navigates to 2JZ Turbo (NA-T) Build Simulator', async ({ page }) => {
@@ -594,7 +594,7 @@ test.describe('phone layout', () => {
 
     await dock.getByRole('button', { name: 'Next topic: Engine' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('How the engine makes the wheels turn');
-    await expect(dock).toContainText('02 of 15');
+    await expect(page.locator('.header-progress')).toHaveAttribute('aria-label', 'Lesson 2 of 15');
     await dock.getByRole('button', { name: 'Previous topic: Car overview' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Take the car apart');
 
@@ -614,7 +614,7 @@ test.describe('phone layout', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('How pressing a pedal slows the car');
 
     await page.goto('/');
-    await expect(dock.getByRole('button', { name: /Continue/ })).toContainText('Brakes & ABS');
+    await expect(dock.getByRole('button', { name: /Continue/ })).toHaveAttribute('aria-label', 'Continue: Brakes & ABS');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
   });
 });
