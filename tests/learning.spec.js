@@ -148,10 +148,12 @@ test('uses one type scale and icon-only action controls on desktop and phone', a
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/');
   await expect(page.locator('.hero-car-ready')).toBeVisible({ timeout: 30000 });
+  await expect(page.locator('.eyebrow')).toHaveCount(0);
+  await expect(page.getByText(/interactive lessons|Beginner friendly/)).toHaveCount(0);
   const homeSizes = await page.evaluate(() => Object.fromEntries(Object.entries({
-    eyebrow: '.eyebrow', lede: '.hero-lede', button: '.button-primary', brand: '.brand',
+    lede: '.hero-lede', button: '.button-primary', brand: '.brand',
   }).map(([key, selector]) => [key, getComputedStyle(document.querySelector(selector)).fontSize])));
-  expect(homeSizes).toEqual({ eyebrow: '12px', lede: '18px', button: '14px', brand: '16px' });
+  expect(homeSizes).toEqual({ lede: '18px', button: '14px', brand: '16px' });
   const checkIcons = async (selector, size) => {
     const controls = page.locator(selector).filter({ visible: true });
     expect(await controls.count()).toBeGreaterThan(0);

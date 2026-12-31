@@ -162,7 +162,6 @@ main { flex: 1; outline: none; }
 /* ============================================================
    Landing
    ============================================================ */
-.eyebrow { font-size: var(--type-caption); font-weight: 500; color: var(--accent); margin-bottom: 12px; }
 .hero { max-width: var(--page); margin: 0 auto; padding: 56px 24px 28px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); align-items: center; gap: 40px; }
 .hero h1 { font-size: var(--type-display); line-height: 1.04; letter-spacing: -.045em; font-weight: 700; outline: none; text-wrap: balance; }
 .hero-lede { margin-top: 16px; max-width: 32em; font-size: var(--type-subhead); line-height: 1.55; color: var(--muted); text-wrap: pretty; }

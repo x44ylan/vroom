@@ -105,9 +105,8 @@ function Landing({ onSelect, mobile, visited, completed }) {
   return <>
     <section className="hero" aria-labelledby="hero-title">
       <div className="hero-copy">
-        <p className="eyebrow">{t(`${TOPICS.length} interactive lessons · Beginner friendly`, `${TOPICS.length} 节互动课 · 零基础入门`)}</p>
         <h1 id="hero-title" tabIndex={-1}>{t('How a car really works.', '汽车是怎么运转的？')}</h1>
-        <p className="hero-lede">{t('Take apart a Lexus IS300, shift gears and test the brakes. Each lesson takes a few minutes.', '拆解一辆雷克萨斯 IS300，试着换挡、踩刹车。每节课只需几分钟。')}</p>
+        <p className="hero-lede">{t('Take apart a Lexus IS300, shift gears and test the brakes.', '拆解一辆雷克萨斯 IS300，试着换挡、踩刹车。')}</p>
         {started && <div className="hero-progress-meter" aria-label={explored}>
           <div className="progress-bar" role="progressbar" aria-label={t('Lessons completed', '已完成课程')} aria-valuenow={finished} aria-valuemin={0} aria-valuemax={TOPICS.length}><span style={{ transform: `scaleX(${finished / TOPICS.length})` }} /></div>
           <p>{explored}<span>{t(`${finished} completed`, `已完成 ${finished} 课`)}</span></p>
@@ -131,7 +130,6 @@ function Landing({ onSelect, mobile, visited, completed }) {
     </section>
 
     <section className="route" aria-labelledby="route-title">
-      <p className="eyebrow">{t('The big idea', '动力传递路线')}</p>
       <h2 id="route-title">{t('Follow the power from fuel to road.', '从燃料到车轮，动力怎么传递？')}</h2>
       <ol className="route-steps">
         {POWER_ROUTE.map((step, index) => <li key={step.label}>
@@ -145,7 +143,6 @@ function Landing({ onSelect, mobile, visited, completed }) {
     </section>
 
     <section className="lesson-index" id="lessons" aria-labelledby="lessons-title">
-      <p className="eyebrow">{t('Curriculum', '课程目录')}</p>
       <h2 id="lessons-title">{t('Pick any lesson, or start at one.', '从第一课开始，或任选一课。')}</h2>
       {started && <p className="progress-key">{t('• Explored　✓ Completed', '• 已浏览　✓ 已完成')}</p>}
       <nav aria-label={t('Topics', '课程')} className="lesson-grid">
@@ -381,7 +378,6 @@ export default function App() {
     <main id="main-content" tabIndex={-1}>
       {isHome ? <Landing onSelect={selectTopic} mobile={mobile} visited={visited} completed={completed} /> : <article className="lesson" key={activeTab}>
         <header className="lesson-header">
-          <p className="eyebrow">{t(`Lesson ${active.number}`, `第 ${active.number} 课`)} · {active.label}</p>
           <h1 id="topic-title" ref={headingRef} tabIndex={-1}>{active.title}</h1>
           <p className="lesson-lede"><TermText text={active.description} onLookup={setLookup} /></p>
         </header>
@@ -414,6 +410,6 @@ export default function App() {
     </main>
     {mobile && <MobileDock isHome={isHome} index={index} active={active} onSelect={selectTopic} menu={lessonsMenu} visited={visited} completed={completed} />}
     {!mobile && <ShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />}
-    <footer className="app-footer"><span>Vroom</span><span>{t('Simplified learning models · Independent enthusiast guide · Car model “Toyota Altezza 2001” by ', '简化教学模型 · 独立车迷指南 · 车型“Toyota Altezza 2001”作者：')}<a href="https://sketchfab.com/3d-models/draft-request-toyota-altezza-2001-0396aafda6294dc4843250d979783656" target="_blank" rel="noopener noreferrer">Chai</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span></footer>
+    <footer className="app-footer"><span>Vroom</span><span>{t('Car model “Toyota Altezza 2001” by ', '车型“Toyota Altezza 2001”作者：')}<a href="https://sketchfab.com/3d-models/draft-request-toyota-altezza-2001-0396aafda6294dc4843250d979783656" target="_blank" rel="noopener noreferrer">Chai</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></span></footer>
   </div>;
 }
